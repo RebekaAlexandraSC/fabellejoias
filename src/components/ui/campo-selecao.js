@@ -72,7 +72,7 @@ export function CampoSelecao({ opcoes, valor, aoSelecionar, placeholder, name })
           setAberto(true);
         }}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-[#ded8d4] pl-3 pr-11 py-2.5 text-sm outline-none focus:border-[#9b6d64]"
+        className="w-full rounded-xl border border-[#ded8d4] pl-3 pr-14 py-2.5 text-sm outline-none focus:border-[#9b6d64]"
       />
       {(valor || busca) && (
         <button

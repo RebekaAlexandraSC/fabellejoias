@@ -25,7 +25,7 @@ export function PublicCatalog({ produtos }) {
       {filtrados.length ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 sm:gap-6">
         {filtrados.map((produto) => <article key={produto.id} className="group overflow-hidden rounded-2xl border border-[#ebe3dd] bg-white shadow-sm">
           <FotoProduto produto={produto} />
-          <div className="p-4 sm:p-5"><p className="text-xs text-[#9b6d64]">Ref. {produto.referencia}</p><h2 className="mt-2 text-sm font-medium leading-6 text-[#57534e]">{produto.descricao || "Joia Fabelle"}</h2>
+          <div className="p-4 sm:p-5"><p className="text-xs text-[#9b6d64]">Ref. {produto.referencia}</p><h2 className="mt-2 break-words text-sm font-medium leading-6 text-[#57534e]">{produto.descricao || "Joia Fabelle"}</h2>
             <p className="mt-4 text-lg font-semibold text-[#8f625a]">{produto.valor_venda == null ? "Preço sob consulta" : dinheiro.format(Number(produto.valor_venda))}</p>
           </div>
         </article>)}

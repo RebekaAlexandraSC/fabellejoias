@@ -166,7 +166,7 @@ export function FinanceManager({ indicadores = {} }) {
           {message}
         </p>
       )}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="finance-summary grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Summary
           title="A receber"
           value={money.format(totalReceive)}
@@ -213,13 +213,13 @@ export function FinanceManager({ indicadores = {} }) {
         />
       </section>
       <PaymentHistory versao={versao} onUndo={desfazerBaixa} busy={desfazendoBaixa} feedback={feedbackBaixa} />
-      <section className="mt-7 overflow-x-auto rounded-2xl border border-[#ebe8e5] bg-white">
+      <section className="mt-7 rounded-2xl border border-[#ebe8e5] bg-white">
         <div className="border-b border-[#f0edeb] p-5">
           <h2 className="font-semibold text-[#292524]">Saídas registradas</h2>
           {despesas.carregando && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando saídas...</p>}
           {despesas.erro && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{despesas.erro}</p>}
         </div>
-        <table className="w-full min-w-[650px] text-sm">
+        <table className="responsive-table w-full table-fixed text-sm">
           <thead className="bg-[#fcfbfa] text-left text-xs uppercase text-[#918b87]">
             <tr>
               <th className="p-4">Descrição</th>
@@ -233,20 +233,20 @@ export function FinanceManager({ indicadores = {} }) {
           <tbody>
             {saidas.map((saida) => (
               <tr key={saida.id} className="border-t border-[#f0edeb]">
-                <td className="p-4 font-semibold">{saida.descricao}</td>
-                <td className="p-4 capitalize">
+                <td data-label="Descrição" className="p-4 font-semibold">{saida.descricao}</td>
+                <td data-label="Categoria" className="p-4 capitalize">
                   {saida.categoria.replaceAll("_", " ")}
                 </td>
-                <td className="p-4">
+                <td data-label="Data" className="p-4">
                   {new Date(`${saida.data_saida}T12:00:00`).toLocaleDateString(
                     "pt-BR",
                   )}
                 </td>
-                <td className="p-4">
+                <td data-label="Valor" className="p-4">
                   {money.format(Number(saida.valor_total))}
                 </td>
-                <td className="p-4">{saida.quantidade_parcelas}x</td>
-                <td className="p-4 text-right">
+                <td data-label="Parcelas" className="p-4">{saida.quantidade_parcelas}x</td>
+                <td data-label="Ações" className="p-4 text-right">
                   <button
                     onClick={() => excluirSaida(saida.id)}
                     className="text-xs font-semibold text-[#9b6d64]"

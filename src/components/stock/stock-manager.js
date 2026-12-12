@@ -194,7 +194,7 @@ export function StockManager({ modo = "estoque", buscaInicial = "" }) {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="page-heading mb-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:justify-between">
         <div><p className="mb-2 text-sm font-medium text-[#9b6d64]">{cadastro ? "Cadastros" : "Estoque"}</p>
           <h1 className="text-3xl font-semibold text-[#292524]">{cadastro ? "Produtos" : "Estoque disponível"}</h1>
           <p className="mt-2 text-sm text-[#78716c]">{cadastro ? "Gerencie produtos e categorias da sua loja" : "Consulte as peças disponíveis e registre novas entradas."}</p>

@@ -12,5 +12,5 @@ export function MoneyInput({ value, defaultValue, onChange, className = "", ...p
       if (!controlado) setInterno(texto);
       onChange?.(event);
     }}
-    className={"min-w-0 tabular-nums " + className} />;
+    className={"min-h-11 min-w-0 tabular-nums " + className} />;
 }

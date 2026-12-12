@@ -80,8 +80,8 @@ export function EntryManager() {
           </label>
         </div>
         {lista.carregando && <p role="status" className="p-3 text-sm text-[#918b87]">Carregando entradas...</p>}
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[730px] text-sm">
+        <div className="min-w-0">
+        <table className="responsive-table w-full table-fixed text-sm">
           <thead className="bg-[#fcfbfa] text-left text-xs uppercase text-[#918b87]">
             <tr>
               <th className="p-4">Produto</th>
@@ -98,23 +98,23 @@ export function EntryManager() {
               const used = e.quantidade !== e.quantidade_disponivel;
               return (
                 <tr data-page-row key={e.id} className="border-t border-[#f0edeb]">
-                  <td className="p-4 font-semibold text-[#44403c]">
+                  <td data-label="Produto" className="p-4 font-semibold text-[#44403c]">
                     {e.produto?.referencia || "Produto não localizado"}
                   </td>
-                  <td className="p-4">
+                  <td data-label="Data" className="p-4">
                     {new Date(`${e.data_entrada}T12:00:00`).toLocaleDateString(
                       "pt-BR",
                     )}
                   </td>
-                  <td className="p-4">{e.quantidade}</td>
-                  <td className="p-4">{e.quantidade_disponivel}</td>
-                  <td className="p-4">
+                  <td data-label="Quantidade" className="p-4">{e.quantidade}</td>
+                  <td data-label="Disponível" className="p-4">{e.quantidade_disponivel}</td>
+                  <td data-label="Custo unitário" className="p-4">
                     {Number(e.custo_unitario).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   </td>
-                  <td className="p-4">
+                  <td data-label="Preço sugerido" className="p-4">
                     {Number(e.preco_sugerido).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   </td>
-                  <td className="p-4 text-right">
+                  <td data-label="Ações" className="p-4 text-right">
                     {used ? (
                       <span className="text-xs text-[#918b87]">Em uso</span>
                     ) : (

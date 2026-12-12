@@ -101,14 +101,14 @@ export function CategoryManager({ categories, embedded = false, onChanged }) {
           {message}
         </p>
       )}
-      <div className="grid gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         <form
           ref={formRef}
           onSubmit={(e) => {
             e.preventDefault();
             save(e.currentTarget);
           }}
-          className="animate-modal-in h-fit rounded-2xl border border-[#ebe8e5] bg-white p-5"
+          className="animate-modal-in min-w-0 h-fit rounded-2xl border border-[#ebe8e5] bg-white p-5"
         >
           <h2 className="font-semibold text-[#292524]">
             {editing ? "Editar categoria" : "Nova categoria"}
@@ -147,13 +147,13 @@ export function CategoryManager({ categories, embedded = false, onChanged }) {
           )}
           </div>
         </form>
-        <section ref={listRef} className="self-start rounded-2xl border border-[#ebe8e5] bg-white">
+        <section ref={listRef} className="min-w-0 self-start rounded-2xl border border-[#ebe8e5] bg-white">
           <div ref={filterRef} className="flex flex-col gap-4 border-b border-[#f0edeb] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
               <h2 className="text-lg font-semibold text-[#292524]">Categorias cadastradas</h2>
               <p className="mt-1 text-sm text-[#78716c]">Organize os produtos da sua loja por categorias.</p>
             </div>
-            <label className="relative block sm:w-64 sm:shrink-0">
+            <label className="relative block min-w-0 sm:w-56 sm:shrink-0">
               <span className="sr-only">Buscar categoria por nome ou descrição</span>
               <input id="category-filter" type="search" value={filter}
                 onChange={(event) => { setFilter(event.target.value); setPage(1); }}
@@ -165,7 +165,7 @@ export function CategoryManager({ categories, embedded = false, onChanged }) {
             visible.map((c) => (
               <div
                 key={c.id}
-                className="flex h-[77px] items-center justify-between gap-3 border-b border-[#f0edeb] p-4 last:border-0"
+                className="flex min-h-[77px] flex-wrap items-center justify-between gap-3 sm:h-[77px] sm:flex-nowrap border-b border-[#f0edeb] p-4 last:border-0"
               >
                 <div className="min-w-0">
                   <p title={c.nome} className="truncate font-semibold text-[#44403c]">{c.nome}</p>

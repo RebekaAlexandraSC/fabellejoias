@@ -125,3 +125,69 @@ body:has(.app-modal-overlay), body:has(dialog[open]) { overflow: hidden; }
   margin: 0;
   bottom: 0;
 }
+
+/* Layout follows CSS viewport width, so foldables work at any device pixel ratio. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.app-main { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+.app-main > div { width: 100%; max-width: 104rem; margin-inline: auto; }
+.app-main section, .app-main article, .app-main form, dialog form, fieldset { min-width: 0; }
+.app-main input, .app-main select, .app-main textarea, dialog input, dialog select, dialog textarea { max-width: 100%; }
+.page-heading > div:first-child { min-width: 0; }
+.page-heading > div:last-child { flex-shrink: 0; }
+.responsive-table th, .responsive-table td { overflow-wrap: anywhere; }
+.responsive-table td:last-child { white-space: normal; }
+@media (max-width: 1279px) {
+  body:has([data-mobile-menu]) { overflow: hidden; }
+  .responsive-table, .responsive-table tbody { display: block; }
+  .responsive-table thead { display: none; }
+  .responsive-table tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; padding: 1rem; }
+  .responsive-table td { display: block; min-width: 0; padding: 0; }
+  .responsive-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: .25rem; color: #918b87; font-size: .75rem; font-weight: 400; }
+  .responsive-table td:first-child { grid-column: 1 / -1; }
+  .responsive-table td:last-child { align-self: end; text-align: left; }
+  .responsive-table td[colspan] { grid-column: 1 / -1; padding: 1rem; }
+}
+@media (min-width: 1280px) {
+  .responsive-table th:first-child, .responsive-table td:first-child { width: 25%; }
+}
+@media (pointer: coarse), (max-width: 639px) {
+  button, input, select { min-height: 44px; }
+  input, select, textarea { font-size: 16px !important; }
+  nav a { min-height: 44px; }
+  textarea { min-height: 72px; }
+  .app-main .text-xs button, .app-main button.text-xs { padding-inline: .625rem; }
+}
+@media (max-width: 639px) {
+  .app-main > div > header { margin-bottom: 1.25rem; }
+  .app-main h1 { font-size: 1.875rem; line-height: 1.2; }
+  .app-main .grid > * { min-width: 0; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .app-main { padding-top: 1rem; }
+  .page-heading { margin-bottom: 1rem; gap: .75rem; }
+  .page-heading h1 { font-size: 1.5rem; }
+  .app-modal-panel { scroll-padding-block: 5rem; }
+}
+@media (min-width: 2200px) and (min-height: 1000px) {
+  .app-main { padding-inline: 3rem; }
+  .app-main > div { max-width: 112rem; }
+}
+@supports (padding: env(safe-area-inset-left)) {
+  .app-modal-overlay { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+dialog section, dialog article, dialog .grid { min-width: 0; }
+@media (pointer: coarse), (max-width: 639px) {
+  button { min-width: 44px; }
+}
+@media (max-width: 639px) {
+  .finance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .finance-summary article { align-items: flex-start; padding: 1rem; }
+  .finance-summary article > div { min-width: 0; }
+  .finance-summary article > span { display: none; }
+  .finance-summary .text-2xl { font-size: clamp(1rem, 4vw, 1.25rem); overflow-wrap: anywhere; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .app-modal-heading { padding-top: .75rem; padding-bottom: .5rem; }
+  .app-modal-heading p { display: none; }
+  .app-modal-actions { padding-top: .5rem; padding-bottom: .75rem; }
+}

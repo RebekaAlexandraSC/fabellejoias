@@ -45,7 +45,7 @@ export function CustomerManager() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="page-heading mb-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:justify-between">
         <div>
           <p className="mb-2 text-sm font-medium text-[#9b6d64]">Cadastros</p>
           <h1 className="text-3xl font-semibold tracking-tight text-[#292524] sm:text-4xl">

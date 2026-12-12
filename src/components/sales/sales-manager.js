@@ -177,7 +177,7 @@ export function GerenciadorVendas() {
   }
   return (
     <div className="mx-auto max-w-7xl">
-      <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="page-heading mb-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:justify-between">
         <div>
           <p className="mb-2 text-sm font-medium text-[#9b6d64]">Comercial</p>
           <h1 className="text-3xl font-semibold tracking-tight text-[#292524] sm:text-4xl">
@@ -357,8 +357,8 @@ export function GerenciadorVendas() {
 
                     return (
                       <div key={index} className="space-y-1">
-                        <div className="grid grid-cols-[1fr_80px_100px_24px] gap-2">
-                          <CampoSelecao
+                        <div className="sale-item-grid grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] gap-3 sm:grid-cols-[minmax(0,1fr)_80px_116px_44px]">
+                          <div className="col-span-3 min-w-0 sm:col-span-1"><span className="mb-1 block text-xs text-[#918b87] sm:hidden">Produto</span><CampoSelecao
                             opcoes={products.map((product) => ({
                               valor: product.id,
                               rotulo: product.referencia,
@@ -373,8 +373,9 @@ export function GerenciadorVendas() {
                               selecionarProduto(index, valor)
                             }
                             placeholder="Buscar produto"
-                          />
-                          <input
+                          /></div>
+                          <label className="min-w-0"><span className="mb-1 block text-xs text-[#918b87] sm:hidden">Quantidade</span><input
+                            aria-label="Quantidade do produto"
                             value={item.quantidade}
                             onChange={(event) =>
                               atualizarItem(
@@ -386,9 +387,10 @@ export function GerenciadorVendas() {
                             type="number"
                             min="1"
                             required
-                            className="rounded-xl border border-[#ded8d4] px-2 text-sm"
+                            className="min-h-11 w-full min-w-0 rounded-xl border border-[#ded8d4] px-2 text-sm"
                           />
-                          <MoneyInput
+                          </label><label className="min-w-0"><span className="mb-1 block text-xs text-[#918b87] sm:hidden">Valor unitário</span><MoneyInput
+                            aria-label="Valor unitário do produto"
                             value={item.preco_unitario}
                             onChange={(event) =>
                               atualizarItem(
@@ -403,7 +405,8 @@ export function GerenciadorVendas() {
                             placeholder="0,00"
                             className="rounded-xl border border-[#ded8d4] px-2 text-sm"
                           />
-                          <button
+                          </label><button
+                            aria-label="Remover produto da venda"
                             type="button"
                             disabled={items.length === 1}
                             onClick={() =>
@@ -413,7 +416,7 @@ export function GerenciadorVendas() {
                                 ),
                               )
                             }
-                            className="text-[#9a817b] disabled:opacity-30"
+                            className="min-h-11 self-end rounded-lg text-[#9a817b] disabled:opacity-30"
                           >
                             ×
                           </button>
