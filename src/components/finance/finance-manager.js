@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { dataVendaHoje, vencimentoMesSeguinte } from "@/lib/sale-dates";
 import { reabrirParcela } from "@/lib/undo-payment";
+import { useRemoteRecords } from "@/hooks/use-remote-records";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { PaymentHistory } from "@/components/finance/payment-history";
 import { Icon } from "@/components/ui/icon";
 
@@ -17,15 +19,7 @@ const money = new Intl.NumberFormat("pt-BR", {
 });
 const today = new Date().toISOString().slice(0, 10);
 
-export function FinanceManager({
-  receivables = [],
-  payables = [],
-  saidas = [],
-  contasRecebidas = [],
-  contasPagas = [],
-  historicoBaixas = [],
-  erroHistorico = "",
-}) {
+export function FinanceManager({ indicadores = {} }) {
   const router = useRouter();
   const confirmAction = useConfirmation();
   const [open, setOpen] = useState(false);
@@ -36,22 +30,22 @@ export function FinanceManager({
   const [desfazendoBaixa, setDesfazendoBaixa] = useState("");
   const [feedbackBaixa, setFeedbackBaixa] = useState(null);
   const [parcelaParaQuitar, setParcelaParaQuitar] = useState(null);
-  const totalReceive = receivables.reduce(
-    (sum, item) => sum + Number(item.valor || 0),
-    0,
-  );
-  const totalPay = payables.reduce(
-    (sum, item) => sum + Number(item.valor || 0),
-    0,
-  );
-  const totalRecebido = contasRecebidas.reduce(
-    (sum, item) => sum + Number(item.valor || 0),
-    0,
-  );
-  const totalPago = contasPagas.reduce(
-    (sum, item) => sum + Number(item.valor || 0),
-    0,
-  );
+  const [versao,setVersao]=useState(0);
+  const [versaoReceber,setVersaoReceber]=useState(0);
+  const [versaoPagar,setVersaoPagar]=useState(0);
+  const [versaoSaidas,setVersaoSaidas]=useState(0);
+  function atualizarFinanceiro(tipo){
+    setVersao(v=>v+1);
+    if(tipo==='receive')setVersaoReceber(v=>v+1);
+    else setVersaoPagar(v=>v+1);
+    if(tipo==='saida')setVersaoSaidas(v=>v+1);
+  }
+  const receber=useRemoteRecords("receber",{},versaoReceber,77,10);
+  const pagar=useRemoteRecords("pagar",{},versaoPagar,77,10);
+  const despesas=useRemoteRecords("saidas",{},versaoSaidas,77,10);
+  const receivables=receber.dados,payables=pagar.dados,saidas=despesas.dados;
+  const totalReceive=Number(indicadores.receivable||0),totalPay=Number(indicadores.payable||0);
+  const totalRecebido=Number(indicadores.received||0),totalPago=Number(indicadores.paid||0);
   async function registerExpense(form) {
     setSaving(true);
     setMessage("");
@@ -70,6 +64,7 @@ export function FinanceManager({
     if (error)
       return setMessage(error.message || "Não foi possível registrar a saída.");
     setOpen(false);
+    atualizarFinanceiro("saida");
     router.refresh();
   }
   async function quitarParcela(form) {
@@ -100,7 +95,8 @@ export function FinanceManager({
       setMessage(["PGRST202", "42883"].includes(error.code) ? "Aplique a migração de débito por cliente no Supabase antes de registrar este recebimento." : error.code === "P0001" ? error.message : "Não foi possível confirmar o pagamento. Confira o histórico antes de tentar novamente.");
     } else {
       setParcelaParaQuitar(null);
-      router.refresh();
+      atualizarFinanceiro(parcelaParaQuitar.tipo);
+    router.refresh();
     }
   }
   async function excluirSaida(id) {
@@ -114,6 +110,7 @@ export function FinanceManager({
       p_saida_id: id,
     });
     if (error) return setMessage(error.message);
+    atualizarFinanceiro("saida");
     router.refresh();
   }
   async function desfazerBaixa(parcela) {
@@ -129,7 +126,8 @@ export function FinanceManager({
     try {
       await reabrirParcela(createClient(), parcela);
       setFeedbackBaixa({ erro: false, texto: "Baixa desfeita. A parcela de " + money.format(Number(parcela.valor)) + " de " + parcela.nome + " voltou para " + (parcela.tipo === "receive" ? "A receber" : "A pagar") + "." });
-      router.refresh();
+      atualizarFinanceiro(parcela.tipo);
+    router.refresh();
     } catch (error) { setFeedbackBaixa({ erro: true, texto: error.message || "Não foi possível desfazer a baixa. Verifique sua conexão e tente novamente." }); }
     finally { setDesfazendoBaixa(""); }
   }
@@ -172,28 +170,28 @@ export function FinanceManager({
         <Summary
           title="A receber"
           value={money.format(totalReceive)}
-          detail={`${receivables.length} ${receivables.length === 1 ? "cliente com débito" : "clientes com débitos"}`}
+          detail={`${indicadores.receivableClients || 0} clientes com débitos`}
           icon="wallet"
           tone="rose"
         />
         <Summary
           title="A pagar"
           value={money.format(totalPay)}
-          detail={`${payables.length} parcelas pendentes`}
+          detail={`${indicadores.payableCount || 0} parcelas pendentes`}
           icon="receipt"
           tone="violet"
         />
         <Summary
           title="Contas recebidas"
           value={money.format(totalRecebido)}
-          detail={`${contasRecebidas.length} ${contasRecebidas.length === 1 ? "parcela recebida" : "parcelas recebidas"} no mês`}
+          detail={`${indicadores.receivedCount || 0} registros de recebimento no mês`}
           icon="wallet"
           tone="emerald"
         />
         <Summary
           title="Contas pagas"
           value={money.format(totalPago)}
-          detail={`${contasPagas.length} ${contasPagas.length === 1 ? "parcela paga" : "parcelas pagas"} no mês`}
+          detail={`${indicadores.paidCount || 0} registros de pagamento no mês`}
           icon="receipt"
           tone="amber"
         />
@@ -202,20 +200,24 @@ export function FinanceManager({
         <InstallmentList
           title="A receber"
           items={receivables}
+          lista={receber}
           type="receive"
           onPay={abrirQuitacao}
         />
         <InstallmentList
           title="A pagar"
           items={payables}
+          lista={pagar}
           type="pay"
           onPay={abrirQuitacao}
         />
       </section>
-      <PaymentHistory items={historicoBaixas} erro={erroHistorico} onUndo={desfazerBaixa} busy={desfazendoBaixa} feedback={feedbackBaixa} />
+      <PaymentHistory versao={versao} onUndo={desfazerBaixa} busy={desfazendoBaixa} feedback={feedbackBaixa} />
       <section className="mt-7 overflow-x-auto rounded-2xl border border-[#ebe8e5] bg-white">
         <div className="border-b border-[#f0edeb] p-5">
           <h2 className="font-semibold text-[#292524]">Saídas registradas</h2>
+          {despesas.carregando && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando saídas...</p>}
+          {despesas.erro && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{despesas.erro}</p>}
         </div>
         <table className="w-full min-w-[650px] text-sm">
           <thead className="bg-[#fcfbfa] text-left text-xs uppercase text-[#918b87]">
@@ -256,6 +258,7 @@ export function FinanceManager({
             ))}
           </tbody>
         </table>
+        <ListPagination pagination={despesas.pagination} total={despesas.total} label="saídas" />
         {!saidas.length && (
           <p className="p-8 text-center text-sm text-[#918b87]">
             Nenhuma saída registrada.
@@ -457,12 +460,14 @@ function Summary({ title, value, detail, icon, tone }) {
     </article>
   );
 }
-function InstallmentList({ title, items, type, onPay }) {
+function InstallmentList({ title, items, type, onPay, lista }) {
   return (
     <section className="rounded-2xl border border-[#ebe8e5] bg-white">
       <div className="border-b border-[#f0edeb] p-5">
         <h2 className="font-semibold text-[#292524]">{title}</h2>
       </div>
+      {lista.carregando && <p role="status" className="p-3 text-sm text-[#918b87]">Carregando...</p>}
+      {lista.erro && <p role="alert" className="p-3 text-sm text-[#ad5847]">{lista.erro}</p>}
       {items.length ? (
         <div className="divide-y divide-[#f0edeb]">
           {items.map((item) => {
@@ -528,6 +533,7 @@ function InstallmentList({ title, items, type, onPay }) {
           {type === "receive" ? "Nenhuma cliente com débito pendente." : "Nenhuma parcela pendente."}
         </div>
       )}
+      <ListPagination pagination={lista.pagination} total={lista.total} label={type === "receive" ? "clientes" : "parcelas"} />
     </section>
   );
 }

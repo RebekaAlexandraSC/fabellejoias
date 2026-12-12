@@ -3,11 +3,12 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { formatarMoeda, formatarValorDoBanco, converterMoedaParaNumero } from "@/lib/money";
 import { useConfirmation } from "@/components/ui/confirmation-provider";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "@/components/ui/icon";
-import { useViewportPagination } from "@/hooks/use-viewport-pagination";
+import { useRemoteRecords } from "@/hooks/use-remote-records";
+import { listarTodos } from "@/lib/listar-todos";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { saldoPendente } from "@/lib/list-pagination";
 import { validarEstoqueVenda, mensagemErroVenda } from "@/lib/sale-validation";
@@ -20,7 +21,13 @@ const money = new Intl.NumberFormat("pt-BR", {
   currency: "BRL",
 });
 
-export function GerenciadorVendas({ customers, products, sales, erroCarregamento = "" }) {
+export function GerenciadorVendas() {
+  const [customers,setCustomers]=useState([]);
+  const [products,setProducts]=useState([]);
+  const [carregandoOpcoes,setCarregandoOpcoes]=useState(false);
+  const [opcoesCarregadas,setOpcoesCarregadas]=useState(false);
+  const [filtroClientes,setFiltroClientes]=useState([]);
+  const [filtroCarregado,setFiltroCarregado]=useState(false);
   const router = useRouter();
   const confirmAction = useConfirmation();
   const [open, setOpen] = useState(false);
@@ -34,19 +41,47 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
   const [clienteSelecionado, setClienteSelecionado] = useState("");
   const [message, setMessage] = useState("");
   const [clienteFiltro, setClienteFiltro] = useState("");
+  const [situacao, setSituacao] = useState("todas");
+  const lista=useRemoteRecords("vendas",{cliente_id:clienteFiltro,situacao},0,89);
+  const sales=lista.dados;
+  const erroCarregamento=lista.erro;
   const clientesFiltro = useMemo(() => {
-    const mapa = new Map(customers.map((cliente) => [cliente.id, cliente]));
+    const mapa = new Map([...customers,...filtroClientes].map((cliente) => [cliente.id, cliente]));
     for (const venda of sales) {
       if (venda.clientes && venda.cliente_id && !mapa.has(venda.cliente_id)) mapa.set(venda.cliente_id, { ...venda.clientes, id: venda.cliente_id });
     }
     return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [customers, sales]);
-  const [situacao, setSituacao] = useState("todas");
-  const vendasFiltradas = useMemo(() => sales.map((sale) => ({ ...sale, saldoPendente: saldoPendente(sale.parcelas) })).filter((sale) => {
-    return (!clienteFiltro || sale.cliente_id === clienteFiltro)
-      && (situacao === "todas" || (situacao === "pendentes" ? sale.saldoPendente > 0 : sale.saldoPendente === 0));
-  }), [sales, situacao, clienteFiltro]);
-  const pagination = useViewportPagination(vendasFiltradas, situacao + "|" + clienteFiltro, 89);
+  }, [customers, sales, filtroClientes]);
+  const vendasFiltradas=sales;
+  const pagination=lista.pagination;
+  async function carregarFiltroClientes(){
+    if(filtroCarregado)return;
+    setFiltroCarregado(true);
+    const result=await listarTodos(()=>createClient().from("clientes").select("id,nome,observacao").order("nome").order("id"));
+    if(result.error){setFiltroCarregado(false);setMessage("Não foi possível carregar as clientes. Tente novamente.");}
+    else setFiltroClientes(result.data);
+  }
+  useEffect(()=>{
+    if(!open)return;
+    let ativo=true;setCarregandoOpcoes(true);setProducts([]);setCustomers([]);setOpcoesCarregadas(false);
+    async function carregar(){
+      try{
+        const supabase=createClient();
+        let {data,error}=await supabase.rpc("consultar_opcoes_venda");
+        if(error && ["PGRST202","42883"].includes(error.code)){
+          const [clientes,produtos]=await Promise.all([
+            listarTodos(()=>supabase.from("clientes").select("id,nome,observacao").eq("ativo",true).order("id")),
+            listarTodos(()=>supabase.from("produtos").select("id,referencia,descricao,quantidade_estoque,entradas_estoque(preco_sugerido,data_entrada,quantidade_disponivel)").eq("ativo",true).gt("quantidade_estoque",0).order("id")),
+          ]);
+          error=clientes.error||produtos.error;data={clientes:clientes.data,produtos:produtos.data.map(({entradas_estoque,...p})=>({...p,preco_sugerido:entradas_estoque.filter(e=>e.quantidade_disponivel>0).sort((a,b)=>b.data_entrada.localeCompare(a.data_entrada))[0]?.preco_sugerido??null}))};
+        }
+        if(error)throw error;
+        if(ativo){setCustomers(data.clientes);setProducts(data.produtos);setOpcoesCarregadas(true);}
+      }catch{if(ativo)setMessage("Não foi possível carregar as opções da venda. Feche e tente novamente.");}
+      finally{if(ativo)setCarregandoOpcoes(false);}
+    }
+    carregar();return()=>{ativo=false;};
+  },[open]);
   const total = useMemo(
     () =>
       items.reduce(
@@ -122,6 +157,7 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
       return setMessage(mensagemErroVenda(error));
     setOpen(false);
     setItems([{ produto_id: "", quantidade: 1, preco_unitario: "" }]);
+    lista.recarregar();
     router.refresh();
   }
   async function excluirVenda(id) {
@@ -136,6 +172,7 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
     });
     if (error)
       return setMessage(error.message || "Não foi possível excluir a venda.");
+    lista.recarregar();
     router.refresh();
   }
   return (
@@ -151,7 +188,7 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
           </p>
         </div>
         <button
-          disabled={!customers.length || !products.length}
+          disabled={carregandoOpcoes}
           onClick={() => {
             const hoje = dataVendaHoje();
             setDataVenda(hoje);
@@ -165,7 +202,7 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
           Nova venda
         </button>
       </header>
-      {!customers.length || !products.length ? (
+      {opcoesCarregadas && (!customers.length || !products.length) ? (
         <div className="mb-6 rounded-2xl border border-[#f1dfbd] bg-[#fff9ee] p-4 text-sm text-[#8b681e]">
           Para registrar uma venda, você precisa ter pelo menos uma cliente
           cadastrada e um produto com saldo em estoque.
@@ -182,12 +219,12 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
                 <option value="todas">Todas as vendas</option><option value="pendentes">Com débito ativo</option><option value="quitadas">Quitadas</option>
               </select>
             </label>
-            <label className="block min-w-0"><span className="sr-only">Filtrar vendas por cliente</span>
+            <label onFocusCapture={carregarFiltroClientes} className="block min-w-0"><span className="sr-only">Filtrar vendas por cliente</span>
               <CampoSelecao opcoes={clientesFiltro.map((cliente) => ({ valor: cliente.id, rotulo: cliente.nome, detalhe: cliente.observacao || "" }))} valor={clienteFiltro} aoSelecionar={setClienteFiltro} placeholder="Todas as clientes" />
             </label>
           </div>
         </div>
-        {vendasFiltradas.length ? (
+        {lista.carregando ? <div ref={pagination.rowsRef} role="status" className="p-8 text-center text-sm text-[#918b87]">Carregando vendas...</div> : vendasFiltradas.length ? (
           <div ref={pagination.rowsRef} className="divide-y divide-[#f0edeb]">
             {pagination.itens.map((sale) => (
               <div
@@ -238,14 +275,14 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
               <Icon name="shoppingBag" size={22} />
             </span>
             <h3 className="mt-4 font-semibold text-[#44403c]">
-              {sales.length ? "Nenhuma venda encontrada" : "Ainda não há vendas"}
+              {clienteFiltro || situacao !== "todas" ? "Nenhuma venda encontrada" : "Ainda não há vendas"}
             </h3>
             <p className="mt-1 text-sm text-[#78716c]">
-              {sales.length ? "Altere os filtros para consultar outras vendas." : "As vendas registradas aparecerão aqui."}
+              {clienteFiltro || situacao !== "todas" ? "Altere os filtros para consultar outras vendas." : "As vendas registradas aparecerão aqui."}
             </p>
           </div>
         )}
-        <ListPagination pagination={pagination} total={vendasFiltradas.length} label="vendas" />
+        <ListPagination pagination={pagination} total={lista.total} label="vendas" />
       </section>
       {vendaDetalhada && <SaleDetailsDialog venda={vendaDetalhada} onClose={() => setVendaDetalhada(null)} />}
       {open && (
@@ -272,7 +309,7 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
                 {message}
               </p>
             )}
-            <form
+            {carregandoOpcoes ? <p role="status" className="py-8 text-center text-sm text-[#918b87]">Carregando opções da venda...</p> :             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 registrarVenda(event.currentTarget);
@@ -435,7 +472,7 @@ export function GerenciadorVendas({ customers, products, sales, erroCarregamento
               >
                 {saving ? "Registrando..." : "Confirmar venda"}
               </button></div>
-            </form>
+            </form>}
           </div>
         </div>
       )}

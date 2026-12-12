@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useRemoteRecords } from "@/hooks/use-remote-records";
+import { ListPagination } from "@/components/ui/list-pagination";
 import { CustomerHistoryDialog } from "@/components/customers/customer-history-dialog";
 import { Icon } from "@/components/ui/icon";
 
-export function CustomerManager({ customers }) {
+export function CustomerManager() {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -14,15 +16,9 @@ export function CustomerManager({ customers }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [clienteEmEdicao, setClienteEmEdicao] = useState({ id: null });
-  const visibleCustomers = useMemo(
-    () =>
-      customers.filter((customer) =>
-        `${customer.nome} ${customer.telefone || ""}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-      ),
-    [customers, search],
-  );
+  const lista=useRemoteRecords("clientes",{busca:search});
+  const visibleCustomers=lista.dados;
+  const customers=lista.dados;
 
   async function salvarCliente(form) {
     setSaving(true);
@@ -43,6 +39,7 @@ export function CustomerManager({ customers }) {
       return setMessage("Não foi possível salvar a cliente. Tente novamente.");
     setOpen(false);
     setClienteEmEdicao({ id: null });
+    lista.recarregar();
     router.refresh();
   }
 
@@ -78,8 +75,8 @@ export function CustomerManager({ customers }) {
               Lista de clientes
             </h2>
             <p className="mt-1 text-sm text-[#78716c]">
-              {customers.length}{" "}
-              {customers.length === 1
+              {lista.total}{" "}
+              {lista.total === 1
                 ? "cliente cadastrada"
                 : "clientes cadastradas"}
               .
@@ -92,10 +89,11 @@ export function CustomerManager({ customers }) {
             className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-4 py-2.5 text-sm outline-none placeholder:text-[#aaa39e] focus:border-[#9b6d64] sm:w-64"
           />
         </div>
-        {visibleCustomers.length ? (
-          <div className="divide-y divide-[#f0edeb]">
+        {lista.carregando ? <div ref={lista.pagination.rowsRef} role="status" className="p-8 text-center text-sm text-[#918b87]">Carregando clientes...</div> : visibleCustomers.length ? (
+          <div ref={lista.pagination.rowsRef} className="divide-y divide-[#f0edeb]">
             {visibleCustomers.map((customer) => (
               <article
+                data-page-row
                 key={customer.id}
                 className="flex flex-wrap items-center gap-3 px-5 py-4 sm:gap-4 sm:px-6"
               >
@@ -169,6 +167,8 @@ export function CustomerManager({ customers }) {
             )}
           </div>
         )}
+        {lista.erro && <p role="alert" className="p-4 text-sm text-[#ad5847]">{lista.erro}</p>}
+        <ListPagination pagination={lista.pagination} total={lista.total} label="clientes" />
       </section>
       {clienteHistorico && <CustomerHistoryDialog cliente={clienteHistorico} onClose={() => setClienteHistorico(null)} />}
       {open && (

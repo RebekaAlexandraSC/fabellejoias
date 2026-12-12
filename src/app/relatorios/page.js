@@ -1,3 +1,5 @@
+import { obterResumoGestao } from "@/lib/management-summary";
+import { dataVendaHoje } from "@/lib/sale-dates";
 import { createClient } from "@/lib/supabase/server";
 import { SeletorMes } from "@/components/reports/month-selector";
 
@@ -10,56 +12,15 @@ export default async function PaginaRelatorios({ searchParams }) {
   const parametros = await searchParams;
   const mesSelecionado = /^\d{4}-\d{2}$/.test(parametros?.mes || "")
     ? parametros.mes
-    : new Date().toISOString().slice(0, 7);
-  const [ano, mes] = mesSelecionado.split("-").map(Number);
-  const firstDay = new Date(ano, mes - 1, 1).toISOString().slice(0, 10);
-  const lastDay = new Date(ano, mes, 0).toISOString().slice(0, 10);
-  const supabase = await createClient();
-  const [
-    { data: sales },
-    { data: expenses },
-    { data: paidReceivables },
-    { data: paidPayables },
-    { data: stock },
-  ] = await Promise.all([
-    supabase
-      .from("vendas")
-      .select("valor_total")
-      .gte("data_venda", firstDay)
-      .lte("data_venda", lastDay),
-    supabase
-      .from("saidas")
-      .select("valor_total")
-      .gte("data_saida", firstDay)
-      .lte("data_saida", lastDay),
-    supabase
-      .from("parcelas")
-      .select("valor")
-      .gte("data_pagamento", firstDay)
-      .lte("data_pagamento", lastDay),
-    supabase
-      .from("parcelas_saidas")
-      .select("valor")
-      .gte("data_pagamento", firstDay)
-      .lte("data_pagamento", lastDay),
-    supabase.from("produtos").select("quantidade_estoque").eq("ativo", true),
-  ]);
-  const sum = (rows) =>
-    (rows || []).reduce((total, row) => total + Number(row.valor || 0), 0);
-  const cards = [
-    ["Faturamento", sum(sales), "Vendas realizadas no mês"],
-    [
-      "Entradas recebidas",
-      sum(paidReceivables),
-      "Parcelas efetivamente recebidas",
-    ],
-    ["Saídas pagas", sum(paidPayables), "Parcelas efetivamente pagas"],
-    ["Despesas lançadas", sum(expenses), "Compromissos criados no mês"],
+    : dataVendaHoje().slice(0,7);
+  const resumo=await obterResumoGestao(await createClient(),mesSelecionado,"relatorios");
+  const cards=[
+    ["Faturamento",resumo.salesThisMonth,"Vendas realizadas no mês"],
+    ["Entradas recebidas",resumo.received,"Valores efetivamente recebidos"],
+    ["Saídas pagas",resumo.paid,"Valores efetivamente pagos"],
+    ["Despesas lançadas",resumo.expenses,"Compromissos criados no mês"],
   ];
-  const pieces = (stock || []).reduce(
-    (total, product) => total + product.quantidade_estoque,
-    0,
-  );
+  const pieces=resumo.stockQuantity;
   return (
     <div className="mx-auto max-w-7xl">
       <header className="mb-8">

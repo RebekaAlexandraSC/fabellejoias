@@ -5,21 +5,20 @@ import { useConfirmation } from "@/components/ui/confirmation-provider";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { useViewportPagination } from "@/hooks/use-viewport-pagination";
+import { useRemoteRecords } from "@/hooks/use-remote-records";
 import { ListPagination } from "@/components/ui/list-pagination";
 import Link from "next/link";
-export function EntryManager({ entries = [], erroCarregamento = "" }) {
+export function EntryManager() {
   const router = useRouter();
   const confirmAction = useConfirmation();
   const [editing, setEditing] = useState({ id: null });
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
-  const normalize = (value) => (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
-  const query = normalize(search.trim());
-  const filteredEntries = entries.filter(Boolean).filter((entry) =>
-    normalize([entry.produto?.referencia, entry.produto?.descricao, entry.observacao].filter(Boolean).join(" ")).includes(query),
-  );
-  const pagination = useViewportPagination(filteredEntries, search, 57);
+  const lista=useRemoteRecords("entradas",{busca:search},0,57);
+  const filteredEntries=lista.dados;
+  const pagination=lista.pagination;
+  const erroCarregamento=lista.erro;
+  const query=search.trim();
   async function remove(id) {
     if (!await confirmAction("Excluir esta entrada? O saldo do produto será reduzido."))
       return;
@@ -27,6 +26,7 @@ export function EntryManager({ entries = [], erroCarregamento = "" }) {
       p_entrada_id: id,
     });
     if (error) return setMessage(error.message);
+    lista.recarregar();
     router.refresh();
   }
   async function save(form) {
@@ -40,6 +40,7 @@ export function EntryManager({ entries = [], erroCarregamento = "" }) {
     });
     if (error) return setMessage(error.message);
     setEditing({ id: null });
+    lista.recarregar();
     router.refresh();
   }
   return (
@@ -78,6 +79,7 @@ export function EntryManager({ entries = [], erroCarregamento = "" }) {
               className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-4 py-2.5 text-sm outline-none placeholder:text-[#aaa39e] focus:border-[#9b6d64]" />
           </label>
         </div>
+        {lista.carregando && <p role="status" className="p-3 text-sm text-[#918b87]">Carregando entradas...</p>}
         <div className="overflow-x-auto">
         <table className="w-full min-w-[730px] text-sm">
           <thead className="bg-[#fcfbfa] text-left text-xs uppercase text-[#918b87]">
@@ -133,7 +135,7 @@ export function EntryManager({ entries = [], erroCarregamento = "" }) {
           </tbody>
         </table>
         </div>
-        <ListPagination pagination={pagination} total={filteredEntries.length} label="entradas" />
+        <ListPagination pagination={pagination} total={lista.total} label="entradas" />
       </section>
       {editing.id && (
         <div className="app-modal-overlay bg-[#292524]/35">

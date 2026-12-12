@@ -1,6 +1,8 @@
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import { Icon } from "@/components/ui/icon";
 import { SeletorMes } from "@/components/reports/month-selector";
+import { obterResumoGestao } from "@/lib/management-summary";
+import { dataVendaHoje } from "@/lib/sale-dates";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 
@@ -17,7 +19,7 @@ export default async function Home({ searchParams }) {
   const parametros = await searchParams;
   const mesSelecionado = /^\d{4}-\d{2}$/.test(parametros?.mes || "")
     ? parametros.mes
-    : new Date().toISOString().slice(0, 7);
+    : dataVendaHoje().slice(0,7);
   const dashboard = await getDashboardData(mesSelecionado);
   return (
     <div className="mx-auto max-w-7xl">
@@ -200,79 +202,7 @@ function Notice({ icon, title, text, alert = false }) {
 }
 
 async function getDashboardData(mesSelecionado) {
-  const supabase = await createClient();
-  const [ano, mes] = mesSelecionado.split("-").map(Number);
-  const today = new Date();
-  const todayISO = formatISODate(today);
-  const firstDay = formatISODate(new Date(ano, mes - 1, 1));
-  const lastDay = formatISODate(new Date(ano, mes, 0));
-  const [
-    sales,
-    receivable,
-    payable,
-    products,
-    inventoryLots,
-    recentSales,
-    overdueReceivable,
-    overduePayable,
-  ] = await Promise.all([
-    supabase
-      .from("vendas")
-      .select("valor_total")
-      .gte("data_venda", firstDay)
-      .lte("data_venda", lastDay),
-    supabase.from("parcelas").select("valor").is("data_pagamento", null),
-    supabase.from("parcelas_saidas").select("valor").is("data_pagamento", null),
-    supabase
-      .from("produtos")
-      .select("quantidade_estoque, estoque_minimo")
-      .eq("ativo", true),
-    supabase
-      .from("entradas_estoque")
-      .select("quantidade_disponivel, custo_unitario")
-      .gt("quantidade_disponivel", 0),
-    supabase
-      .from("vendas")
-      .select("id, valor_total, data_venda, clientes(nome)")
-      .gte("data_venda", firstDay)
-      .lte("data_venda", lastDay)
-      .order("data_venda", { ascending: false })
-      .limit(5),
-    supabase
-      .from("parcelas")
-      .select("id")
-      .is("data_pagamento", null)
-      .lt("data_vencimento", todayISO),
-    supabase
-      .from("parcelas_saidas")
-      .select("id")
-      .is("data_pagamento", null)
-      .lt("data_vencimento", todayISO),
-  ]);
-  const sum = (rows, field) =>
-    (rows || []).reduce((total, row) => total + Number(row[field] || 0), 0);
-  const productRows = products.data || [];
-  return {
-    salesThisMonth: sum(sales.data, "valor_total"),
-    salesCount: sales.data?.length || 0,
-    receivable: sum(receivable.data, "valor"),
-    receivableCount: receivable.data?.length || 0,
-    payable: sum(payable.data, "valor"),
-    payableCount: payable.data?.length || 0,
-    stockQuantity: sum(productRows, "quantidade_estoque"),
-    stockValue: (inventoryLots.data || []).reduce(
-      (total, lot) =>
-        total + Number(lot.quantidade_disponivel) * Number(lot.custo_unitario),
-      0,
-    ),
-    lowStockCount: productRows.filter(
-      (product) => product.quantidade_estoque <= product.estoque_minimo,
-    ).length,
-    overdueCount:
-      (overdueReceivable.data?.length || 0) +
-      (overduePayable.data?.length || 0),
-    recentSales: recentSales.data || [],
-  };
+  return obterResumoGestao(await createClient(),mesSelecionado);
 }
 
 function formatISODate(date) {
