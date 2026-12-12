@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { calcularItensPorPagina, paginar } from "@/lib/list-pagination";
 
-export function useViewportPagination(itens, filtro, alturaPadrao = 77) {
+export function useViewportPagination(itens, filtro, alturaPadrao = 77, totalRemoto = null) {
   const rowsRef = useRef(null);
   const footerRef = useRef(null);
   const [tamanho, setTamanho] = useState(1);
@@ -11,7 +11,8 @@ export function useViewportPagination(itens, filtro, alturaPadrao = 77) {
   useLayoutEffect(() => {
     setNavegacao({ pagina: 1, filtro });
   }, [filtro]);
-  const resultado = paginar(itens, pagina, tamanho);
+  const totalPaginas = Math.max(1, Math.ceil((totalRemoto ?? itens.length) / tamanho));
+  const resultado = totalRemoto == null ? paginar(itens, pagina, tamanho) : { totalPaginas, paginaAtual: Math.max(1, Math.min(pagina,totalPaginas)), itens };
   useLayoutEffect(() => {
     let frame;
     const medir = () => {
@@ -26,7 +27,7 @@ export function useViewportPagination(itens, filtro, alturaPadrao = 77) {
       const altura = Math.max(alturaPadrao, ...alturas);
       // Reserve room for the footer, bottom padding and horizontal scrollbar.
       const disponivel = limite - linhas.getBoundingClientRect().top - rodape.getBoundingClientRect().height - margem - 22;
-      setTamanho(calcularItensPorPagina(disponivel, altura));
+      setTamanho(Math.min(totalRemoto == null ? Infinity : 100, calcularItensPorPagina(disponivel, altura)));
     };
     const agendar = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(medir); };
     const observer = new ResizeObserver(agendar);
@@ -43,5 +44,5 @@ export function useViewportPagination(itens, filtro, alturaPadrao = 77) {
       window.visualViewport?.removeEventListener("resize", agendar);
     };
   }, [alturaPadrao, filtro, itens.length, resultado.paginaAtual, tamanho]);
-  return { ...resultado, rowsRef, footerRef, mudarPagina: (novaPagina) => setNavegacao({ pagina: novaPagina, filtro }) };
+  return { ...resultado, tamanho, rowsRef, footerRef, mudarPagina: (novaPagina) => setNavegacao({ pagina: novaPagina, filtro }) };
 }

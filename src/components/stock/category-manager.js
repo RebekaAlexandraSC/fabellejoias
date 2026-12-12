@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-export function CategoryManager({ categories, embedded = false }) {
+export function CategoryManager({ categories, embedded = false, onChanged }) {
   const router = useRouter();
   const confirmAction = useConfirmation();
   const [editing, setEditing] = useState(null);
@@ -71,6 +71,7 @@ export function CategoryManager({ categories, embedded = false }) {
       : await q.insert({ nome: d.nome, descricao: d.descricao || null });
     if (error) return setMessage("Não foi possível salvar esta categoria.");
     clearForm();
+    onChanged?.();
     router.refresh();
   }
   async function remove(id) {
@@ -85,6 +86,7 @@ export function CategoryManager({ categories, embedded = false }) {
       .delete()
       .eq("id", id);
     if (error) return setMessage("Não foi possível excluir a categoria.");
+    onChanged?.();
     router.refresh();
   }
   return (

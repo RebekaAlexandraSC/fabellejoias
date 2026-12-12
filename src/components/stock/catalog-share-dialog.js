@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CampoSelecao } from "@/components/ui/campo-selecao";
 import { criarLinkCatalogo, linkWhatsApp, telefoneWhatsApp } from "@/lib/catalogo";
 
-export function CatalogShareDialog({ clientes, erroClientes, onClose }) {
+export function CatalogShareDialog({ clientes, erroClientes, onClose, carregandoClientes = false }) {
   const dialogRef = useRef(null);
   const [clienteId, setClienteId] = useState("");
   const [link, setLink] = useState("");
@@ -54,6 +54,7 @@ export function CatalogShareDialog({ clientes, erroClientes, onClose }) {
         <label className="block"><span className="mb-1.5 block text-sm font-medium text-[#57534e]">Cliente</span>
           <CampoSelecao opcoes={clientes.map((item) => ({ valor: item.id, rotulo: item.nome, detalhe: [item.telefone || "Sem WhatsApp cadastrado", item.observacao || ""].filter(Boolean).join(" · ") }))} valor={clienteId} aoSelecionar={setClienteId} placeholder="Buscar cliente" />
         </label>
+        {carregandoClientes && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando clientes...</p>}
         {erroClientes && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{erroClientes}</p>}
         {cliente && !telefoneWhatsApp(cliente.telefone) && <p className="mt-2 text-sm text-[#ad5847]">Esta cliente não tem um WhatsApp válido cadastrado. Você pode copiar o link.</p>}
         {link && <label className="mt-5 block text-sm font-medium text-[#57534e]">Link do catálogo<input readOnly value={link} onFocus={(event) => event.target.select()} className="mt-1.5 w-full rounded-xl border border-[#ded8d4] bg-[#faf9f8] p-3 text-sm font-normal" /></label>}

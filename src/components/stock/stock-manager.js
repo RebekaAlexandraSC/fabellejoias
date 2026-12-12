@@ -1,30 +1,35 @@
 "use client";
 import { useConfirmation } from "@/components/ui/confirmation-provider";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useViewportPagination } from "@/hooks/use-viewport-pagination";
 import { ListPagination } from "@/components/ui/list-pagination";
-import { produtoCorrespondeBusca } from "@/lib/product-search";
+import { consultarProdutosPagina } from "@/lib/product-page";
+import { listarTodos } from "@/lib/listar-todos";
+import { listarProdutosAtivos } from "@/lib/stock-products";
 import { CategoriesDialog } from "@/components/stock/categories-dialog";
 import { BatchEntryForm } from "@/components/stock/batch-entry-form";
 import { CatalogShareDialog } from "@/components/stock/catalog-share-dialog";
 import { CampoSelecao } from "@/components/ui/campo-selecao";
 import { Icon } from "@/components/ui/icon";
 
-export function StockManager({
-  products,
-  categories = [],
-  modo = "estoque",
-  clientesCatalogo = [],
-  erroClientesCatalogo = "",
-  produtosEntrada = [],
-  erroProdutosEntrada = "",
-  erroCarregamento = "",
-  buscaInicial = "",
-}) {
+export function StockManager({ modo = "estoque", buscaInicial = "" }) {
+  const [products,setProducts] = useState([]);
+  const [categories,setCategories] = useState([]);
+  const [clientesCatalogo,setClientesCatalogo] = useState([]);
+  const [produtosEntrada,setProdutosEntrada] = useState([]);
+  const [erroCarregamento,setErroCarregamento] = useState("");
+  const [erroClientesCatalogo,setErroClientesCatalogo] = useState("");
+  const [erroProdutosEntrada,setErroProdutosEntrada] = useState("");
+  const [carregandoLista,setCarregandoLista] = useState(true);
+  const [carregandoModal,setCarregandoModal] = useState(false);
+  const [erroModal,setErroModal] = useState("");
+  const [total,setTotal] = useState(0);
+  const [versaoLista,setVersaoLista] = useState(0);
+  const [versaoCategorias,setVersaoCategorias] = useState(0);
   const cadastro = modo === "produtos";
   const [categoriasAbertas, setCategoriasAbertas] = useState(false);
   const moeda = (valor) => valor == null ? "Não informado" : Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -41,14 +46,53 @@ export function StockManager({
   });
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
-  const visibleProducts = useMemo(
-    () =>
-      products.filter((product) =>
-        produtoCorrespondeBusca(product, search),
-      ),
-    [products, search],
-  );
-  const pagination = useViewportPagination(visibleProducts, search, 77);
+  const [buscaConfirmada,setBuscaConfirmada] = useState(buscaInicial);
+  const visibleProducts = products;
+  const pagination = useViewportPagination(products, buscaConfirmada, 77, total);
+  useEffect(() => {
+    const timer=setTimeout(()=>setBuscaConfirmada(search),250);
+    return ()=>clearTimeout(timer);
+  },[search]);
+  useEffect(() => {
+    let ativo=true;
+    const controller=new AbortController();
+    setCarregandoLista(true);
+    const timer=setTimeout(async()=>{
+      try {
+        const result=await consultarProdutosPagina(createClient(),{modo,busca:buscaConfirmada,pagina:pagination.paginaAtual,tamanho:pagination.tamanho,signal:controller.signal});
+        if(ativo){setProducts(result.produtos);setTotal(result.total);setErroCarregamento("");}
+      } catch {if(ativo)setErroCarregamento("Não foi possível carregar a lista. Atualize a página para tentar novamente.");}
+      finally {if(ativo)setCarregandoLista(false);}
+    },60);
+    return ()=>{ativo=false;clearTimeout(timer);controller.abort();};
+  },[modo,buscaConfirmada,pagination.paginaAtual,pagination.tamanho,versaoLista]);
+  useEffect(()=>{
+    if(!categoriasAbertas && !showProductForm && !showEntryForm && !catalogoAberto) return;
+    let ativo=true;
+    setCarregandoModal(true);
+    setErroModal("");
+    async function carregar(){
+      try{
+        const supabase=createClient();
+        if(categoriasAbertas || showProductForm){
+          const result=await listarTodos(()=>supabase.from("categorias").select("id,nome,descricao,ativo").order("nome").order("id"));
+          if(result.error)throw result.error;
+          if(ativo)setCategories(result.data);
+        }else if(showEntryForm){
+          const result=await listarProdutosAtivos(supabase);
+          if(result.error)throw result.error;
+          if(ativo){setProdutosEntrada(result.data);setErroProdutosEntrada("");}
+        }else if(catalogoAberto){
+          const result=await listarTodos(()=>supabase.from("clientes").select("id,nome,telefone,observacao").eq("ativo",true).order("nome").order("id"));
+          if(result.error)throw result.error;
+          if(ativo){setClientesCatalogo(result.data);setErroClientesCatalogo("");}
+        }
+      }catch{
+        if(ativo){const erro="Não foi possível carregar as opções. Feche o modal e tente novamente.";setMessage(erro);setErroModal(erro);if(catalogoAberto)setErroClientesCatalogo(erro);if(showEntryForm)setErroProdutosEntrada(erro);}
+      }finally{if(ativo)setCarregandoModal(false);}
+    }
+    carregar();return()=>{ativo=false;};
+  },[categoriasAbertas,showProductForm,showEntryForm,catalogoAberto,versaoCategorias]);
 
   useEffect(() => {
     setSearch(buscaInicial);
@@ -106,6 +150,7 @@ export function StockManager({
     setSaving(false);
     setShowProductForm(false);
     setProdutoEmEdicao({ id: null });
+    setVersaoLista((valor)=>valor+1);
     router.refresh();
   }
 
@@ -124,6 +169,7 @@ export function StockManager({
       return setMessage(
         "Este produto possui histórico de estoque ou vendas e não pode ser excluído.",
       );
+    setVersaoLista((valor)=>valor+1);
     router.refresh();
   }
 
@@ -140,7 +186,8 @@ export function StockManager({
         return;
       }
       setShowEntryForm(false);
-      router.refresh();
+      setVersaoLista((valor)=>valor+1);
+    router.refresh();
     } catch { setMessage("Não foi possível confirmar o registro. Verifique sua conexão e confira as entradas por lote antes de reenviar."); }
     finally { setSaving(false); }
   }
@@ -159,7 +206,7 @@ export function StockManager({
           </> : <>
             <button type="button" onClick={() => setCatalogoAberto(true)} className="rounded-xl border border-[#ded8d4] bg-white px-4 py-3 text-sm font-semibold text-[#6b625e]">Catálogo</button>
             <Link href="/estoque/entradas" className="rounded-xl border border-[#ded8d4] bg-white px-4 py-3 text-sm font-semibold text-[#6b625e]">Gerenciar estoque</Link>
-            <button type="button" onClick={() => { setShowEntryForm(true); setMessage(""); }} disabled={!produtosEntrada.length} className="inline-flex items-center gap-2 rounded-xl bg-[#9b6d64] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Icon name="box" size={18} />Registrar entrada</button>
+            <button type="button" onClick={() => { setShowEntryForm(true); setMessage(""); }} className="inline-flex items-center gap-2 rounded-xl bg-[#9b6d64] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Icon name="box" size={18} />Registrar entrada</button>
           </>}
         </div>
       </header>
@@ -184,7 +231,7 @@ export function StockManager({
             />
           </label>
         </div>
-        {visibleProducts.length ? (
+        {carregandoLista || search !== buscaConfirmada ? <div ref={pagination.rowsRef} role="status" className="p-8 text-center text-sm text-[#918b87]">Carregando produtos...</div> : visibleProducts.length ? (
           <div ref={pagination.rowsRef} className="divide-y divide-[#f0edeb]">
             {pagination.itens.map((product) => <article data-page-row key={product.id} className={"grid items-center gap-4 p-4 text-sm sm:px-5 " + (cadastro ? "grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" : "grid-cols-3 sm:grid-cols-[minmax(0,1fr)_64px_110px_110px]")}>
               <div className={"flex min-w-0 items-center gap-3 " + (cadastro ? "col-span-2 sm:col-span-1" : "col-span-3 sm:col-span-1")}>
@@ -204,10 +251,10 @@ export function StockManager({
             </article>)}
           </div>
         ) : <div className="p-10 text-center text-sm text-[#918b87]">{search.trim() ? (cadastro ? "Nenhum produto encontrado para esta referência ou descrição." : "Nenhum produto disponível encontrado. Consulte Produtos para verificar referências sem estoque.") : cadastro ? "Nenhum produto cadastrado." : "Nenhum produto com estoque disponível."}</div>}
-        <ListPagination pagination={pagination} total={visibleProducts.length} label="produtos" />
+        <ListPagination pagination={pagination} total={total} label="produtos" />
       </section>
-      {categoriasAbertas && <CategoriesDialog categories={categories} onClose={() => setCategoriasAbertas(false)} />}
-      {catalogoAberto && <CatalogShareDialog clientes={clientesCatalogo} erroClientes={erroClientesCatalogo} onClose={() => setCatalogoAberto(false)} />}
+      {categoriasAbertas && <CategoriesDialog categories={categories} carregando={carregandoModal} erro={erroModal} onChanged={()=>{setVersaoCategorias(v=>v+1);setVersaoLista(v=>v+1);}} onClose={() => setCategoriasAbertas(false)} />}
+      {catalogoAberto && <CatalogShareDialog carregandoClientes={carregandoModal} clientes={clientesCatalogo} erroClientes={erroClientesCatalogo} onClose={() => setCatalogoAberto(false)} />}
       {(showProductForm || showEntryForm) && (
         <div className="app-modal-overlay bg-[#292524]/35">
           <div className={"app-modal-panel w-full rounded-2xl bg-white p-6 shadow-xl " + (showEntryForm ? "max-w-3xl" : "max-w-md")}>
@@ -242,7 +289,7 @@ export function StockManager({
                 {message}
               </p>
             )}
-            {showEntryForm ? (
+            {carregandoModal ? <p role="status" className="py-8 text-center text-sm text-[#918b87]">Carregando opções...</p> : showEntryForm ? (
               <BatchEntryForm produtos={produtosEntrada} saving={saving} onSave={registerEntry} />
             ) : (
               <form
