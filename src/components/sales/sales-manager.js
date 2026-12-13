@@ -221,7 +221,7 @@ export function GerenciadorVendas() {
               </select>
             </label>
             <label onFocusCapture={carregarFiltroClientes} className="block min-w-0"><span className="sr-only">Filtrar vendas por cliente</span>
-              <CampoSelecao opcoes={clientesFiltro.map((cliente) => ({ valor: cliente.id, rotulo: cliente.nome, detalhe: cliente.observacao || "" }))} valor={clienteFiltro} aoSelecionar={setClienteFiltro} placeholder="Todas as clientes" />
+              <CampoSelecao opcoes={clientesFiltro.map((cliente) => ({ valor: cliente.id, rotulo: cliente.nome, textoBusca: cliente.nome, detalhe: cliente.observacao || "" }))} valor={clienteFiltro} aoSelecionar={setClienteFiltro} placeholder="Todas as clientes" />
             </label>
           </div>
         </div>
@@ -325,6 +325,7 @@ export function GerenciadorVendas() {
                 </span>
                 <CampoSelecao
                   opcoes={customers.map((customer) => ({
+                    textoBusca: customer.nome,
                     valor: customer.id,
                     rotulo: customer.nome,
                     detalhe: customer.observacao || "",

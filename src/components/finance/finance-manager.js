@@ -107,11 +107,15 @@ function FinanceView({ tipo, indicadores }) {
   return (
     <>
       {message && !parcelaParaQuitar && <p role="alert" className="mb-5 rounded-xl bg-[#fff5ed] p-3 text-sm text-[#9a5b3e]">{message}</p>}
-      <section className="finance-summary grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <section className="finance-summary grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>article:last-child]:col-span-2 xl:[&>article:last-child]:col-span-1">
         <Summary title={entrada ? "A receber" : "A pagar"}
           value={money.format(Number((entrada ? indicadores.receivable : indicadores.payable) || 0))}
           detail={entrada ? `${indicadores.receivableClients || 0} clientes com débitos` : `${indicadores.payableCount || 0} parcelas pendentes`}
           icon={entrada ? "wallet" : "receipt"} tone={entrada ? "rose" : "violet"} />
+        <Summary title={entrada ? "Recebimentos a vencer no mês" : "Pagamentos a vencer no mês"}
+          value={money.format(Number((entrada ? indicadores.receivableDueThisMonth : indicadores.payableDueThisMonth) || 0))}
+          detail={`${(entrada ? indicadores.receivableDueCount : indicadores.payableDueCount) || 0} parcelas em aberto de hoje até o fim do mês`}
+          icon="calendar" tone={entrada ? "rose" : "violet"} />
         <Summary title={entrada ? "Recebido no mês" : "Pago no mês"}
           value={money.format(Number((entrada ? indicadores.received : indicadores.paid) || 0))}
           detail={`${(entrada ? indicadores.receivedCount : indicadores.paidCount) || 0} ${entrada ? "recebimentos" : "pagamentos"} no mês`}

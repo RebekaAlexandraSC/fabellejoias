@@ -87,6 +87,8 @@ export function CustomerManager() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar nome ou telefone"
+            type="search"
+            aria-label="Buscar cliente por nome ou telefone"
             className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-4 py-2.5 text-sm outline-none placeholder:text-[#aaa39e] focus:border-[#9b6d64] sm:w-64"
           />
         </div>

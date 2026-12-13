@@ -15,7 +15,7 @@ export function CampoSelecao({ opcoes, valor, aoSelecionar, placeholder, name })
     () =>
       opcoes
         .filter((opcao) =>
-          normalizarTexto(`${opcao.rotulo} ${opcao.detalhe || ""}`).includes(
+          normalizarTexto(opcao.textoBusca ?? `${opcao.rotulo} ${opcao.detalhe || ""}`).includes(
             normalizarTexto(busca),
           ),
         )

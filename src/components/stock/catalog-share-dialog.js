@@ -52,7 +52,7 @@ export function CatalogShareDialog({ clientes, erroClientes, onClose, carregando
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
         <label className="block"><span className="mb-1.5 block text-sm font-medium text-[#57534e]">Cliente</span>
-          <CampoSelecao opcoes={clientes.map((item) => ({ valor: item.id, rotulo: item.nome, detalhe: [item.telefone || "Sem WhatsApp cadastrado", item.observacao || ""].filter(Boolean).join(" · ") }))} valor={clienteId} aoSelecionar={setClienteId} placeholder="Buscar cliente" />
+          <CampoSelecao opcoes={clientes.map((item) => ({ valor: item.id, rotulo: item.nome, textoBusca: `${item.nome} ${item.telefone || ""}`, detalhe: [item.telefone || "Sem WhatsApp cadastrado", item.observacao || ""].filter(Boolean).join(" · ") }))} valor={clienteId} aoSelecionar={setClienteId} placeholder="Buscar cliente" />
         </label>
         {carregandoClientes && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando clientes...</p>}
         {erroClientes && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{erroClientes}</p>}
