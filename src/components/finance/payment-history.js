@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 import { useEffect, useRef, useState } from "react";
 import { useRemoteRecords } from "@/hooks/use-remote-records";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -28,7 +29,7 @@ export function PaymentHistory({ versao = 0, onUndo, busy, feedback, tipoFixo })
     </header>
     {!aberto ? <button type="button" onClick={()=>setAberto(true)} className="m-5 rounded-xl border border-[#ded8d4] px-4 py-2.5 text-sm font-semibold text-[#9b6d64]">Consultar histórico de baixas</button> : <>
     <button type="button" onClick={()=>setAberto(false)} className="m-4 text-xs font-semibold text-[#9b6d64]">Recolher histórico</button>
-    {lista.carregando && <p role="status" className="px-4 text-sm text-[#918b87]">Carregando histórico...</p>}
+    <ListLoading loading={lista.carregando} label="Carregando histórico...">
     {feedback && <p ref={feedbackRef} tabIndex={-1} role={feedback.erro ? "alert" : "status"} className={"m-4 rounded-xl p-4 text-sm outline-none " + (feedback.erro ? "bg-[#fff5ed] text-[#ad5847]" : "bg-[#eaf5ee] text-[#4f8c6d]")}>{feedback.texto}</p>}
     {erro && <p role="alert" className="m-4 rounded-xl bg-[#fff5ed] p-3 text-sm text-[#ad5847]">{erro}</p>}
     <ul className="divide-y divide-[#f0edeb]">
@@ -39,6 +40,7 @@ export function PaymentHistory({ versao = 0, onUndo, busy, feedback, tipoFixo })
     </ul>
     {!lista.carregando && !filtrados.length && !erro && <p className="p-8 text-center text-sm text-[#918b87]">{items.length ? "Nenhuma baixa encontrada para estes filtros." : "Nenhuma baixa registrada."}</p>}
     <ListPagination pagination={resultado} total={lista.total} label="baixas" />
+    </ListLoading>
     </>}
   </section>;
 }

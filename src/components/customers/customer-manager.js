@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -89,7 +90,8 @@ export function CustomerManager() {
             className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-4 py-2.5 text-sm outline-none placeholder:text-[#aaa39e] focus:border-[#9b6d64] sm:w-64"
           />
         </div>
-        {lista.carregando ? <div ref={lista.pagination.rowsRef} role="status" className="p-8 text-center text-sm text-[#918b87]">Carregando clientes...</div> : visibleCustomers.length ? (
+        <ListLoading loading={lista.carregando} label="Carregando clientes...">
+        {visibleCustomers.length ? (
           <div ref={lista.pagination.rowsRef} className="divide-y divide-[#f0edeb]">
             {visibleCustomers.map((customer) => (
               <article
@@ -169,6 +171,7 @@ export function CustomerManager() {
         )}
         {lista.erro && <p role="alert" className="p-4 text-sm text-[#ad5847]">{lista.erro}</p>}
         <ListPagination pagination={lista.pagination} total={lista.total} label="clientes" />
+        </ListLoading>
       </section>
       {clienteHistorico && <CustomerHistoryDialog cliente={clienteHistorico} onClose={() => setClienteHistorico(null)} />}
       {open && (

@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 import { useConfirmation } from "@/components/ui/confirmation-provider";
 
 import { useEffect, useState } from "react";
@@ -231,7 +232,8 @@ export function StockManager({ modo = "estoque", buscaInicial = "" }) {
             />
           </label>
         </div>
-        {carregandoLista || search !== buscaConfirmada ? <div ref={pagination.rowsRef} role="status" className="p-8 text-center text-sm text-[#918b87]">Carregando produtos...</div> : visibleProducts.length ? (
+        <ListLoading loading={carregandoLista || search !== buscaConfirmada} label="Carregando produtos...">
+        {visibleProducts.length ? (
           <div ref={pagination.rowsRef} className="divide-y divide-[#f0edeb]">
             {pagination.itens.map((product) => <article data-page-row key={product.id} className={"grid items-center gap-4 p-4 text-sm sm:px-5 " + (cadastro ? "grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" : "grid-cols-3 sm:grid-cols-[minmax(0,1fr)_64px_110px_110px]")}>
               <div className={"flex min-w-0 items-center gap-3 " + (cadastro ? "col-span-2 sm:col-span-1" : "col-span-3 sm:col-span-1")}>
@@ -252,6 +254,7 @@ export function StockManager({ modo = "estoque", buscaInicial = "" }) {
           </div>
         ) : <div className="p-10 text-center text-sm text-[#918b87]">{search.trim() ? (cadastro ? "Nenhum produto encontrado para esta referência ou descrição." : "Nenhum produto disponível encontrado. Consulte Produtos para verificar referências sem estoque.") : cadastro ? "Nenhum produto cadastrado." : "Nenhum produto com estoque disponível."}</div>}
         <ListPagination pagination={pagination} total={total} label="produtos" />
+        </ListLoading>
       </section>
       {categoriasAbertas && <CategoriesDialog categories={categories} carregando={carregandoModal} erro={erroModal} onChanged={()=>{setVersaoCategorias(v=>v+1);setVersaoLista(v=>v+1);}} onClose={() => setCategoriasAbertas(false)} />}
       {catalogoAberto && <CatalogShareDialog carregandoClientes={carregandoModal} clientes={clientesCatalogo} erroClientes={erroClientesCatalogo} onClose={() => setCatalogoAberto(false)} />}

@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 import { MoneyInput } from "@/components/ui/money-input";
 import { converterMoedaParaNumero } from "@/lib/money";
 import { useConfirmation } from "@/components/ui/confirmation-provider";
@@ -216,7 +217,7 @@ function InstallmentList({ title, items, type, onPay, lista }) {
       <div className="border-b border-[#f0edeb] p-5">
         <h2 className="font-semibold text-[#292524]">{title}</h2>
       </div>
-      {lista.carregando && <p role="status" className="p-3 text-sm text-[#918b87]">Carregando...</p>}
+      <ListLoading loading={lista.carregando}>
       {lista.erro && <p role="alert" className="p-3 text-sm text-[#ad5847]">{lista.erro}</p>}
       {items.length ? (
         <div className="divide-y divide-[#f0edeb]">
@@ -284,6 +285,7 @@ function InstallmentList({ title, items, type, onPay, lista }) {
         </div>
       )}
       <ListPagination pagination={lista.pagination} total={lista.total} label={type === "receive" ? "clientes" : "parcelas"} />
+      </ListLoading>
     </section>
   );
 }

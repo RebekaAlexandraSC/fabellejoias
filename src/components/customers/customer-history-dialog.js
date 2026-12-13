@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { listarTodos } from "@/lib/listar-todos";
@@ -15,7 +16,7 @@ function Movimentos({ titulo, clienteId, pagamentos = false }) {
   const lista=consulta.pagination;
   return <section className="min-w-0 overflow-hidden rounded-2xl border border-[#ebe8e5] bg-white">
     <div className="flex items-center justify-between border-b border-[#f0edeb] px-4 py-4"><h3 className="text-sm font-semibold text-[#57534e]">{titulo}</h3><span className="text-xs text-[#918b87]">{consulta.total} registros</span></div>
-    {consulta.carregando && <p role="status" className="p-4 text-sm text-[#918b87]">Carregando...</p>}
+    <ListLoading loading={consulta.carregando}>
     {consulta.erro && <p role="alert" className="p-4 text-sm text-[#ad5847]">{consulta.erro}</p>}
     <ul className="divide-y divide-[#f0edeb]">
       {lista.itens.map((item) => <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-4">
@@ -29,6 +30,7 @@ function Movimentos({ titulo, clienteId, pagamentos = false }) {
     </ul>
     {!consulta.carregando && !consulta.erro && !items.length && <p className="px-4 py-10 text-center text-sm text-[#918b87]">{pagamentos ? "Nenhum pagamento recebido." : "Nenhuma venda registrada."}</p>}
     <ListPagination pagination={lista} total={consulta.total} label={pagamentos ? "pagamentos" : "vendas"} />
+    </ListLoading>
   </section>;
 }
 export function CustomerHistoryDialog({ cliente, onClose }) {

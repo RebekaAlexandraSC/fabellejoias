@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 import { MoneyInput } from "@/components/ui/money-input";
 import { converterMoedaParaNumero } from "@/lib/money";
 import { useConfirmation } from "@/components/ui/confirmation-provider";
@@ -79,7 +80,7 @@ export function EntryManager() {
               className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-4 py-2.5 text-sm outline-none placeholder:text-[#aaa39e] focus:border-[#9b6d64]" />
           </label>
         </div>
-        {lista.carregando && <p role="status" className="p-3 text-sm text-[#918b87]">Carregando entradas...</p>}
+        <ListLoading loading={lista.carregando} label="Carregando entradas...">
         <div className="min-w-0">
         <table className="responsive-table w-full table-fixed text-sm">
           <thead className="bg-[#fcfbfa] text-left text-xs uppercase text-[#918b87]">
@@ -136,6 +137,7 @@ export function EntryManager() {
         </table>
         </div>
         <ListPagination pagination={pagination} total={lista.total} label="entradas" />
+        </ListLoading>
       </section>
       {editing.id && (
         <div className="app-modal-overlay bg-[#292524]/35">

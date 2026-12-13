@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 import { MoneyInput } from "@/components/ui/money-input";
 import { formatarMoeda, formatarValorDoBanco, converterMoedaParaNumero } from "@/lib/money";
 import { useConfirmation } from "@/components/ui/confirmation-provider";
@@ -224,7 +225,8 @@ export function GerenciadorVendas() {
             </label>
           </div>
         </div>
-        {lista.carregando ? <div ref={pagination.rowsRef} role="status" className="p-8 text-center text-sm text-[#918b87]">Carregando vendas...</div> : vendasFiltradas.length ? (
+        <ListLoading loading={lista.carregando} label="Carregando vendas...">
+        {vendasFiltradas.length ? (
           <div ref={pagination.rowsRef} className="divide-y divide-[#f0edeb]">
             {pagination.itens.map((sale) => (
               <div
@@ -283,6 +285,7 @@ export function GerenciadorVendas() {
           </div>
         )}
         <ListPagination pagination={pagination} total={lista.total} label="vendas" />
+        </ListLoading>
       </section>
       {vendaDetalhada && <SaleDetailsDialog venda={vendaDetalhada} onClose={() => setVendaDetalhada(null)} />}
       {open && (

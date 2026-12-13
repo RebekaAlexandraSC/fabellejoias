@@ -1,4 +1,5 @@
 "use client";
+import { ListLoading } from "@/components/ui/list-loading";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -115,9 +116,10 @@ export function ExpenseManager() {
           </div>
           <p className="mt-2 text-xs text-[#918b87]">O período considera a data do lançamento, incluindo as datas inicial e final.</p>
           {periodoInvalido && <p role="alert" className="mt-2 text-sm text-[#ad5847]">A data final deve ser igual ou posterior à data inicial.</p>}
-          {despesas.carregando && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando notas...</p>}
+
           {despesas.erro && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{despesas.erro}</p>}
         </div>
+        <ListLoading loading={despesas.carregando && !periodoInvalido} label="Carregando notas...">
         <table className="responsive-table w-full table-fixed text-sm">
           <thead className="bg-[#fcfbfa] text-left text-xs uppercase text-[#918b87]">
             <tr>
@@ -170,6 +172,7 @@ export function ExpenseManager() {
             {periodoInvalido ? "Ajuste o período para consultar as notas." : temFiltros ? "Nenhuma nota encontrada para estes filtros." : "Nenhuma nota lançada."}
           </p>
         )}
+        </ListLoading>
       </section>
       {open && (
         <div className="app-modal-overlay bg-[#292524]/35">
