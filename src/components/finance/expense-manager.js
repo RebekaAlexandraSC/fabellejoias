@@ -11,6 +11,11 @@ import { ListPagination } from "@/components/ui/list-pagination";
 import { Icon } from "@/components/ui/icon";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const situacoes = {
+  pendente: { texto: "Pendente", classe: "bg-[#fff3df] text-[#ae751a]" },
+  parcial: { texto: "Parcialmente paga", classe: "bg-[#eef2ff] text-[#6366a0]" },
+  quitada: { texto: "Quitada", classe: "bg-[#eaf5ee] text-[#4f8c6d]" },
+};
 
 export function ExpenseManager() {
   const router = useRouter();
@@ -22,8 +27,13 @@ export function ExpenseManager() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [versao, setVersao] = useState(0);
-  const despesas = useRemoteRecords("saidas", {}, versao);
-  const saidas = despesas.dados;
+  const [busca, setBusca] = useState("");
+  const [dataInicio, setDataInicio] = useState("");
+  const [dataFim, setDataFim] = useState("");
+  const periodoInvalido = dataInicio && dataFim && dataInicio > dataFim;
+  const despesas = useRemoteRecords("saidas", { busca, data_inicio: dataInicio, data_fim: dataFim }, versao);
+  const saidas = periodoInvalido ? [] : despesas.dados;
+  const temFiltros = Boolean(busca || dataInicio || dataFim);
   async function registerExpense(form) {
     if (saving) return;
     setSaving(true);
@@ -88,6 +98,23 @@ export function ExpenseManager() {
       <section className="mt-7 rounded-2xl border border-[#ebe8e5] bg-white">
         <div className="border-b border-[#f0edeb] p-5">
           <h2 className="font-semibold text-[#292524]">Notas lançadas</h2>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_auto]">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-[#57534e]">Descrição ou valor</span>
+              <input type="search" value={busca} onChange={event => setBusca(event.target.value)} placeholder="Ex.: embalagens ou 150,00" className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-3 py-2.5 text-sm outline-none focus:border-[#9b6d64]" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-[#57534e]">Data inicial</span>
+              <input type="date" value={dataInicio} max={dataFim || undefined} onChange={event => setDataInicio(event.target.value)} className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-3 py-2.5 text-sm outline-none focus:border-[#9b6d64]" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-[#57534e]">Data final</span>
+              <input type="date" value={dataFim} min={dataInicio || undefined} onChange={event => setDataFim(event.target.value)} className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-3 py-2.5 text-sm outline-none focus:border-[#9b6d64]" />
+            </label>
+            {temFiltros && <button type="button" onClick={() => { setBusca(""); setDataInicio(""); setDataFim(""); }} className="self-end rounded-xl border border-[#ded8d4] px-4 py-2.5 text-sm font-semibold text-[#9b6d64]">Limpar filtros</button>}
+          </div>
+          <p className="mt-2 text-xs text-[#918b87]">O período considera a data do lançamento, incluindo as datas inicial e final.</p>
+          {periodoInvalido && <p role="alert" className="mt-2 text-sm text-[#ad5847]">A data final deve ser igual ou posterior à data inicial.</p>}
           {despesas.carregando && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando notas...</p>}
           {despesas.erro && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{despesas.erro}</p>}
         </div>
@@ -99,6 +126,7 @@ export function ExpenseManager() {
               <th className="p-4">Data</th>
               <th className="p-4">Valor</th>
               <th className="p-4">Parcelas</th>
+              <th className="p-4">Situação</th>
               <th className="p-4"></th>
             </tr>
           </thead>
@@ -118,6 +146,12 @@ export function ExpenseManager() {
                   {money.format(Number(saida.valor_total))}
                 </td>
                 <td data-label="Parcelas" className="p-4">{saida.quantidade_parcelas}x</td>
+                <td data-label="Situação" className="p-4">
+                  <span title={`Pago: ${money.format(saida.valorPago || 0)} · Saldo em aberto: ${money.format(saida.saldoPendente || 0)}`} className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${situacoes[saida.situacao || "pendente"].classe}`}>
+                    {situacoes[saida.situacao || "pendente"].texto}
+                  </span>
+                  {saida.saldoPendente > 0 && <p className="mt-1 text-xs text-[#918b87]">Saldo: {money.format(saida.saldoPendente)}</p>}
+                </td>
                 <td data-label="Ações" className="p-4 text-right">
                   <button
                     onClick={() => excluirSaida(saida.id)}
@@ -130,10 +164,10 @@ export function ExpenseManager() {
             ))}
           </tbody>
         </table>
-        <ListPagination pagination={despesas.pagination} total={despesas.total} label="notas" />
+        <ListPagination pagination={despesas.pagination} total={periodoInvalido ? 0 : despesas.total} label="notas" />
         {!despesas.carregando && !despesas.erro && !saidas.length && (
           <p className="p-8 text-center text-sm text-[#918b87]">
-            Nenhuma nota lançada.
+            {periodoInvalido ? "Ajuste o período para consultar as notas." : temFiltros ? "Nenhuma nota encontrada para estes filtros." : "Nenhuma nota lançada."}
           </p>
         )}
       </section>

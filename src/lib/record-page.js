@@ -1,7 +1,9 @@
 import { listarTodos } from './listar-todos';
 import { paginar, normalizarBusca, saldoPendente } from './list-pagination';
 import { agruparDebitosPorCliente } from './customer-debt';
+import { consultarNotasPagina } from './expense-page';
 export async function consultarRegistros(supabase,tipo,opcoes,pagina,tamanho,signal) {
+ if(tipo==='saidas')return consultarNotasPagina(supabase,opcoes,pagina,tamanho,signal);
  let req=supabase.rpc('consultar_registros_pagina',{p_tipo:tipo,p_opcoes:opcoes,p_pagina:pagina,p_tamanho:tamanho});
  if(signal)req=req.abortSignal(signal);
  const {data,error}=await req;
