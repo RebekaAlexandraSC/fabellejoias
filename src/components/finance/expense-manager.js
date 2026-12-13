@@ -41,16 +41,16 @@ export function ExpenseManager() {
     });
     setSaving(false);
     if (error)
-      return setMessage(error.message || "Não foi possível registrar a saída.");
+      return setMessage(error.message || "Não foi possível lançar a nota.");
     setOpen(false);
     setVersao(v => v + 1);
-    setFeedback("Saída registrada com sucesso.");
+    setFeedback("Nota lançada com sucesso.");
     router.refresh();
   }
   async function excluirSaida(id) {
     if (
       !await confirmAction(
-        "Excluir esta saída e todas as parcelas relacionadas, inclusive as já pagas?",
+        "Excluir esta nota e todas as parcelas relacionadas, inclusive as já pagas?",
       )
     )
       return;
@@ -61,7 +61,7 @@ export function ExpenseManager() {
     });
     if (error) return setMessage(error.message);
     setVersao(v => v + 1);
-    setFeedback("Saída excluída com sucesso.");
+    setFeedback("Nota excluída com sucesso.");
     router.refresh();
   }
   return (
@@ -69,8 +69,8 @@ export function ExpenseManager() {
       <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-sm font-medium text-[#9b6d64]">Despesas</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-[#292524] sm:text-4xl">Saídas</h1>
-          <p className="mt-2 text-sm text-[#78716c]">Cadastre as despesas da loja. Registre os pagamentos na tela Financeiro.</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-[#292524] sm:text-4xl">Lançamento de notas</h1>
+          <p className="mt-2 text-sm text-[#78716c]">Lance as notas de despesas e compras da loja. Registre os pagamentos na tela Financeiro.</p>
         </div>
         <button type="button" onClick={() => {
           const hoje = dataVendaHoje();
@@ -80,15 +80,15 @@ export function ExpenseManager() {
           setFeedback("");
           setOpen(true);
         }} className="inline-flex items-center gap-2 self-start rounded-xl bg-[#9b6d64] px-4 py-3 text-sm font-semibold text-white shadow-sm sm:self-auto">
-          <Icon name="plus" size={18} />Nova saída
+          <Icon name="plus" size={18} />Nova nota
         </button>
       </header>
       {message && !open && <p role="alert" className="mb-5 rounded-xl bg-[#fff5ed] p-3 text-sm text-[#9a5b3e]">{message}</p>}
       {feedback && <p role="status" className="mb-5 rounded-xl bg-[#eaf5ee] p-3 text-sm text-[#4f8c6d]">{feedback}</p>}
       <section className="mt-7 rounded-2xl border border-[#ebe8e5] bg-white">
         <div className="border-b border-[#f0edeb] p-5">
-          <h2 className="font-semibold text-[#292524]">Saídas registradas</h2>
-          {despesas.carregando && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando saídas...</p>}
+          <h2 className="font-semibold text-[#292524]">Notas lançadas</h2>
+          {despesas.carregando && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando notas...</p>}
           {despesas.erro && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{despesas.erro}</p>}
         </div>
         <table className="responsive-table w-full table-fixed text-sm">
@@ -130,10 +130,10 @@ export function ExpenseManager() {
             ))}
           </tbody>
         </table>
-        <ListPagination pagination={despesas.pagination} total={despesas.total} label="saídas" />
+        <ListPagination pagination={despesas.pagination} total={despesas.total} label="notas" />
         {!despesas.carregando && !despesas.erro && !saidas.length && (
           <p className="p-8 text-center text-sm text-[#918b87]">
-            Nenhuma saída registrada.
+            Nenhuma nota lançada.
           </p>
         )}
       </section>
@@ -143,15 +143,15 @@ export function ExpenseManager() {
             <div className="app-modal-heading flex justify-between">
               <div>
                 <h2 id="expense-title" className="text-xl font-semibold text-[#292524]">
-                  Nova saída
+                  Nova nota
                 </h2>
                 <p className="mt-1 text-sm text-[#78716c]">
-                  Registre uma despesa ou compra parcelada.
+                  Lance uma nota de despesa ou compra parcelada.
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Fechar nova saída"
+                aria-label="Fechar nova nota"
                 disabled={saving}
                 onClick={() => setOpen(false)}
                 className="text-xl text-[#9a9591]"
@@ -243,7 +243,7 @@ export function ExpenseManager() {
                 disabled={saving}
                 className="w-full rounded-xl bg-[#9b6d64] py-3 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {saving ? "Registrando..." : "Registrar saída"}
+                {saving ? "Lançando..." : "Lançar nota"}
               </button>
                 </div>
             </form>
