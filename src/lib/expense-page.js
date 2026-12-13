@@ -8,7 +8,7 @@ export async function consultarNotasPagina(supabase, opcoes, pagina, tamanho, si
   const consultar = (numero) => {
     let query = supabase.from("saidas")
       .select("id,descricao,categoria,valor_total,quantidade_parcelas,data_saida,parcelas_saidas(valor,data_pagamento)", { count: "exact" })
-      .order("data_saida", { ascending: false }).order("id");
+      .order("data_saida", { ascending: false }).order("descricao", { ascending: true }).order("id");
     if (termo) {
       const padrao = `%${termo.replace(/[\\%_]/g, "\\$&")}%`;
       const valor = interpretarValorBusca(termo);
