@@ -13,6 +13,7 @@ const primaryNav = [
   ["Produtos", "gem", false, "/produtos"],
   ["Estoque", "box", false, "/estoque"],
   ["Vendas", "shoppingBag", false, "/vendas"],
+  ["Saídas", "receipt", false, "/saidas"],
   ["Financeiro", "wallet", false, "/financeiro"],
   ["Relatórios", "chart", false, "/relatorios"],
 ];

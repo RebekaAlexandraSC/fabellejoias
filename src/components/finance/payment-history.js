@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRemoteRecords } from "@/hooks/use-remote-records";
 import { ListPagination } from "@/components/ui/list-pagination";
 const dinheiro = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-export function PaymentHistory({ versao = 0, onUndo, busy, feedback }) {
+export function PaymentHistory({ versao = 0, onUndo, busy, feedback, tipoFixo }) {
   const feedbackRef = useRef(null);
   useEffect(() => {
     if (feedback) {
@@ -14,14 +14,16 @@ export function PaymentHistory({ versao = 0, onUndo, busy, feedback }) {
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState("todos");
   const [aberto,setAberto]=useState(false);
-  const lista=useRemoteRecords("baixas",{busca,tipo},versao,77,10,aberto);
+  const tipoSelecionado = tipoFixo || tipo;
+  const entrada = tipoSelecionado === "receive";
+  const lista=useRemoteRecords("baixas",{busca,tipo:tipoSelecionado},versao,77,10,aberto);
   const items=lista.dados,erro=lista.erro,filtrados=items,resultado=lista.pagination;
   return <section className="mt-7 rounded-2xl border border-[#ebe8e5] bg-white">
     <header className="flex flex-col gap-4 border-b border-[#f0edeb] p-5 lg:flex-row lg:items-center lg:justify-between">
-      <div><h2 className="font-semibold text-[#292524]">Histórico de baixas</h2><p className="mt-1 text-sm text-[#918b87]">Consulte os valores recebidos e pagos ou desfaça uma baixa.</p></div>
+      <div><h2 className="font-semibold text-[#292524]">{tipoFixo ? entrada ? "Histórico de recebimentos" : "Histórico de pagamentos" : "Histórico de baixas"}</h2><p className="mt-1 text-sm text-[#918b87]">{tipoFixo ? entrada ? "Consulte os valores recebidos ou desfaça um recebimento." : "Consulte os valores pagos ou desfaça um pagamento." : "Consulte os valores recebidos e pagos ou desfaça uma baixa."}</p></div>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <label><span className="sr-only">Tipo de baixa</span><select value={tipo} onChange={(event) => { setTipo(event.target.value); }} className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-3 py-2.5 text-sm"><option value="todos">Todas as baixas</option><option value="receive">Recebimentos</option><option value="pay">Pagamentos</option></select></label>
-        <label><span className="sr-only">Buscar cliente ou saída</span><input type="search" value={busca} onChange={(event) => { setBusca(event.target.value); }} placeholder="Buscar cliente ou saída" className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-3 py-2.5 text-sm" /></label>
+        {!tipoFixo && <label><span className="sr-only">Tipo de baixa</span><select value={tipo} onChange={(event) => { setTipo(event.target.value); }} className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-3 py-2.5 text-sm"><option value="todos">Todas as baixas</option><option value="receive">Recebimentos</option><option value="pay">Pagamentos</option></select></label>}
+        <label><span className="sr-only">{tipoFixo ? entrada ? "Buscar cliente" : "Buscar saída" : "Buscar cliente ou saída"}</span><input type="search" value={busca} onChange={(event) => { setBusca(event.target.value); }} placeholder={tipoFixo ? entrada ? "Buscar cliente" : "Buscar saída" : "Buscar cliente ou saída"} className="w-full rounded-xl border border-[#e4dfdb] bg-[#faf9f8] px-3 py-2.5 text-sm" /></label>
       </div>
     </header>
     {!aberto ? <button type="button" onClick={()=>setAberto(true)} className="m-5 rounded-xl border border-[#ded8d4] px-4 py-2.5 text-sm font-semibold text-[#9b6d64]">Consultar histórico de baixas</button> : <>

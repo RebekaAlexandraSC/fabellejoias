@@ -2,72 +2,54 @@
 import { MoneyInput } from "@/components/ui/money-input";
 import { converterMoedaParaNumero } from "@/lib/money";
 import { useConfirmation } from "@/components/ui/confirmation-provider";
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { dataVendaHoje, vencimentoMesSeguinte } from "@/lib/sale-dates";
+import { dataVendaHoje } from "@/lib/sale-dates";
 import { reabrirParcela } from "@/lib/undo-payment";
 import { useRemoteRecords } from "@/hooks/use-remote-records";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { PaymentHistory } from "@/components/finance/payment-history";
 import { Icon } from "@/components/ui/icon";
 
-const money = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-const today = new Date().toISOString().slice(0, 10);
+const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export function FinanceManager({ indicadores = {} }) {
+  const [tipo, setTipo] = useState("receive");
+  return (
+    <div className="mx-auto max-w-7xl">
+      <header className="mb-6">
+        <p className="mb-2 text-sm font-medium text-[#9b6d64]">Financeiro</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-[#292524] sm:text-4xl">Baixas</h1>
+        <p className="mt-2 text-sm text-[#78716c]">Registre recebimentos e pagamentos e acompanhe as baixas.</p>
+      </header>
+      <div role="group" aria-label="Tipo de movimentação" className="mb-6 grid w-full grid-cols-2 gap-2 rounded-2xl border border-[#ebe8e5] bg-white p-1.5 sm:max-w-md">
+        {[["receive", "Entradas", "wallet"], ["pay", "Saídas", "receipt"]].map(([value, label, icon]) => (
+          <button key={value} type="button" aria-pressed={tipo === value} onClick={() => setTipo(value)} className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${tipo === value ? "bg-[#9b6d64] text-white shadow-sm" : "text-[#78716c] hover:bg-[#faf6f4]"}`}>
+            <Icon name={icon} size={18} />{label}
+          </button>
+        ))}
+      </div>
+      <FinanceView key={tipo} tipo={tipo} indicadores={indicadores} />
+    </div>
+  );
+}
+
+function FinanceView({ tipo, indicadores }) {
   const router = useRouter();
   const confirmAction = useConfirmation();
-  const [open, setOpen] = useState(false);
-  const [dataSaida, setDataSaida] = useState(dataVendaHoje);
-  const [primeiroVencimento, setPrimeiroVencimento] = useState(() => vencimentoMesSeguinte(dataSaida));
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [desfazendoBaixa, setDesfazendoBaixa] = useState("");
   const [feedbackBaixa, setFeedbackBaixa] = useState(null);
   const [parcelaParaQuitar, setParcelaParaQuitar] = useState(null);
-  const [versao,setVersao]=useState(0);
-  const [versaoReceber,setVersaoReceber]=useState(0);
-  const [versaoPagar,setVersaoPagar]=useState(0);
-  const [versaoSaidas,setVersaoSaidas]=useState(0);
-  function atualizarFinanceiro(tipo){
-    setVersao(v=>v+1);
-    if(tipo==='receive')setVersaoReceber(v=>v+1);
-    else setVersaoPagar(v=>v+1);
-    if(tipo==='saida')setVersaoSaidas(v=>v+1);
-  }
-  const receber=useRemoteRecords("receber",{},versaoReceber,77,10);
-  const pagar=useRemoteRecords("pagar",{},versaoPagar,77,10);
-  const despesas=useRemoteRecords("saidas",{},versaoSaidas,77,10);
-  const receivables=receber.dados,payables=pagar.dados,saidas=despesas.dados;
-  const totalReceive=Number(indicadores.receivable||0),totalPay=Number(indicadores.payable||0);
-  const totalRecebido=Number(indicadores.received||0),totalPago=Number(indicadores.paid||0);
-  async function registerExpense(form) {
-    setSaving(true);
-    setMessage("");
-    const data = Object.fromEntries(new FormData(form));
-    if (converterMoedaParaNumero(data.valor_total) <= 0) { setSaving(false); return setMessage("Informe um valor total maior que zero."); }
-    const { error } = await createClient().rpc("registrar_saida", {
-      p_descricao: data.descricao,
-      p_categoria: data.categoria,
-      p_valor_total: converterMoedaParaNumero(data.valor_total),
-      p_quantidade_parcelas: Number(data.quantidade_parcelas),
-      p_data_saida: data.data_saida,
-      p_primeiro_vencimento: data.primeiro_vencimento,
-      p_observacao: data.observacao || null,
-    });
-    setSaving(false);
-    if (error)
-      return setMessage(error.message || "Não foi possível registrar a saída.");
-    setOpen(false);
-    atualizarFinanceiro("saida");
-    router.refresh();
-  }
+  const [versao, setVersao] = useState(0);
+  const entrada = tipo === "receive";
+  const lista = useRemoteRecords(entrada ? "receber" : "pagar", {}, versao, 77, 10);
+  function atualizarFinanceiro() { setVersao(v => v + 1); }
   async function quitarParcela(form) {
+    if (saving) return;
+    setMessage("");
     const dados = Object.fromEntries(new FormData(form));
     const valorPago = converterMoedaParaNumero(dados.valor_pago);
 
@@ -95,23 +77,9 @@ export function FinanceManager({ indicadores = {} }) {
       setMessage(["PGRST202", "42883"].includes(error.code) ? "Aplique a migração de débito por cliente no Supabase antes de registrar este recebimento." : error.code === "P0001" ? error.message : "Não foi possível confirmar o pagamento. Confira o histórico antes de tentar novamente.");
     } else {
       setParcelaParaQuitar(null);
-      atualizarFinanceiro(parcelaParaQuitar.tipo);
-    router.refresh();
+      atualizarFinanceiro();
+      router.refresh();
     }
-  }
-  async function excluirSaida(id) {
-    if (
-      !await confirmAction(
-        "Excluir esta saída e todas as parcelas relacionadas, inclusive as já pagas?",
-      )
-    )
-      return;
-    const { error } = await createClient().rpc("excluir_saida", {
-      p_saida_id: id,
-    });
-    if (error) return setMessage(error.message);
-    atualizarFinanceiro("saida");
-    router.refresh();
   }
   async function desfazerBaixa(parcela) {
     if (desfazendoBaixa) return;
@@ -126,8 +94,8 @@ export function FinanceManager({ indicadores = {} }) {
     try {
       await reabrirParcela(createClient(), parcela);
       setFeedbackBaixa({ erro: false, texto: "Baixa desfeita. A parcela de " + money.format(Number(parcela.valor)) + " de " + parcela.nome + " voltou para " + (parcela.tipo === "receive" ? "A receber" : "A pagar") + "." });
-      atualizarFinanceiro(parcela.tipo);
-    router.refresh();
+      atualizarFinanceiro();
+      router.refresh();
     } catch (error) { setFeedbackBaixa({ erro: true, texto: error.message || "Não foi possível desfazer a baixa. Verifique sua conexão e tente novamente." }); }
     finally { setDesfazendoBaixa(""); }
   }
@@ -136,245 +104,22 @@ export function FinanceManager({ indicadores = {} }) {
     setParcelaParaQuitar(parcela);
   }
   return (
-    <div className="mx-auto max-w-7xl">
-      <header className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-sm font-medium text-[#9b6d64]">Financeiro</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-[#292524] sm:text-4xl">
-            Contas
-          </h1>
-          <p className="mt-2 text-sm text-[#78716c]">
-            Acompanhe o que a loja tem para receber e pagar.
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            const hoje = dataVendaHoje();
-            setDataSaida(hoje);
-            setPrimeiroVencimento(vencimentoMesSeguinte(hoje));
-            setOpen(true);
-            setMessage("");
-          }}
-          className="inline-flex items-center gap-2 self-start rounded-xl bg-[#9b6d64] px-4 py-3 text-sm font-semibold text-white shadow-sm sm:self-auto"
-        >
-          <Icon name="plus" size={18} />
-          Nova saída
-        </button>
-      </header>
-      {message && (
-        <p className="mb-5 rounded-xl bg-[#fff5ed] p-3 text-sm text-[#9a5b3e]">
-          {message}
-        </p>
-      )}
-      <section className="finance-summary grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Summary
-          title="A receber"
-          value={money.format(totalReceive)}
-          detail={`${indicadores.receivableClients || 0} clientes com débitos`}
-          icon="wallet"
-          tone="rose"
-        />
-        <Summary
-          title="A pagar"
-          value={money.format(totalPay)}
-          detail={`${indicadores.payableCount || 0} parcelas pendentes`}
-          icon="receipt"
-          tone="violet"
-        />
-        <Summary
-          title="Contas recebidas"
-          value={money.format(totalRecebido)}
-          detail={`${indicadores.receivedCount || 0} registros de recebimento no mês`}
-          icon="wallet"
-          tone="emerald"
-        />
-        <Summary
-          title="Contas pagas"
-          value={money.format(totalPago)}
-          detail={`${indicadores.paidCount || 0} registros de pagamento no mês`}
-          icon="receipt"
-          tone="amber"
-        />
+    <>
+      {message && !parcelaParaQuitar && <p role="alert" className="mb-5 rounded-xl bg-[#fff5ed] p-3 text-sm text-[#9a5b3e]">{message}</p>}
+      <section className="finance-summary grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Summary title={entrada ? "A receber" : "A pagar"}
+          value={money.format(Number((entrada ? indicadores.receivable : indicadores.payable) || 0))}
+          detail={entrada ? `${indicadores.receivableClients || 0} clientes com débitos` : `${indicadores.payableCount || 0} parcelas pendentes`}
+          icon={entrada ? "wallet" : "receipt"} tone={entrada ? "rose" : "violet"} />
+        <Summary title={entrada ? "Recebido no mês" : "Pago no mês"}
+          value={money.format(Number((entrada ? indicadores.received : indicadores.paid) || 0))}
+          detail={`${(entrada ? indicadores.receivedCount : indicadores.paidCount) || 0} ${entrada ? "recebimentos" : "pagamentos"} no mês`}
+          icon={entrada ? "wallet" : "receipt"} tone={entrada ? "emerald" : "amber"} />
       </section>
-      <section className="mt-7 grid gap-6 xl:grid-cols-2">
-        <InstallmentList
-          title="A receber"
-          items={receivables}
-          lista={receber}
-          type="receive"
-          onPay={abrirQuitacao}
-        />
-        <InstallmentList
-          title="A pagar"
-          items={payables}
-          lista={pagar}
-          type="pay"
-          onPay={abrirQuitacao}
-        />
-      </section>
-      <PaymentHistory versao={versao} onUndo={desfazerBaixa} busy={desfazendoBaixa} feedback={feedbackBaixa} />
-      <section className="mt-7 rounded-2xl border border-[#ebe8e5] bg-white">
-        <div className="border-b border-[#f0edeb] p-5">
-          <h2 className="font-semibold text-[#292524]">Saídas registradas</h2>
-          {despesas.carregando && <p role="status" className="mt-2 text-sm text-[#918b87]">Carregando saídas...</p>}
-          {despesas.erro && <p role="alert" className="mt-2 text-sm text-[#ad5847]">{despesas.erro}</p>}
-        </div>
-        <table className="responsive-table w-full table-fixed text-sm">
-          <thead className="bg-[#fcfbfa] text-left text-xs uppercase text-[#918b87]">
-            <tr>
-              <th className="p-4">Descrição</th>
-              <th className="p-4">Categoria</th>
-              <th className="p-4">Data</th>
-              <th className="p-4">Valor</th>
-              <th className="p-4">Parcelas</th>
-              <th className="p-4"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {saidas.map((saida) => (
-              <tr key={saida.id} className="border-t border-[#f0edeb]">
-                <td data-label="Descrição" className="p-4 font-semibold">{saida.descricao}</td>
-                <td data-label="Categoria" className="p-4 capitalize">
-                  {saida.categoria.replaceAll("_", " ")}
-                </td>
-                <td data-label="Data" className="p-4">
-                  {new Date(`${saida.data_saida}T12:00:00`).toLocaleDateString(
-                    "pt-BR",
-                  )}
-                </td>
-                <td data-label="Valor" className="p-4">
-                  {money.format(Number(saida.valor_total))}
-                </td>
-                <td data-label="Parcelas" className="p-4">{saida.quantidade_parcelas}x</td>
-                <td data-label="Ações" className="p-4 text-right">
-                  <button
-                    onClick={() => excluirSaida(saida.id)}
-                    className="text-xs font-semibold text-[#9b6d64]"
-                  >
-                    Excluir
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <ListPagination pagination={despesas.pagination} total={despesas.total} label="saídas" />
-        {!saidas.length && (
-          <p className="p-8 text-center text-sm text-[#918b87]">
-            Nenhuma saída registrada.
-          </p>
-        )}
-      </section>
-      {open && (
-        <div className="app-modal-overlay bg-[#292524]/35">
-          <div className="app-modal-panel w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <div className="app-modal-heading flex justify-between">
-              <div>
-                <h2 className="text-xl font-semibold text-[#292524]">
-                  Nova saída
-                </h2>
-                <p className="mt-1 text-sm text-[#78716c]">
-                  Registre uma despesa ou compra parcelada.
-                </p>
-              </div>
-              <button
-                onClick={() => setOpen(false)}
-                className="text-xl text-[#9a9591]"
-              >
-                ×
-              </button>
-            </div>
-            {message && (
-              <p className="mt-4 rounded-xl bg-[#fff5ed] p-3 text-sm text-[#9a5b3e]">
-                {message}
-              </p>
-            )}
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                registerExpense(event.currentTarget);
-              }}
-              className="mt-6 space-y-4"
-            >
-              <Field
-                name="descricao"
-                label="Descrição"
-                required
-                placeholder="Ex.: Compra de embalagens"
-              />
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-[#57534e]">
-                  Categoria
-                </span>
-                <select
-                  name="categoria"
-                  required
-                  className="w-full rounded-xl border border-[#ded8d4] px-3 py-2.5 text-sm"
-                >
-                  <option value="compra_mercadoria">
-                    Compra de mercadoria
-                  </option>
-                  <option value="embalagem">Embalagem</option>
-                  <option value="frete">Frete</option>
-                  <option value="taxa">Taxa</option>
-                  <option value="marketing">Marketing</option>
-                  <option value="outros">Outros</option>
-                </select>
-              </label>
-              <div className="grid grid-cols-2 gap-4">
-                <Field
-                  name="valor_total"
-                  label="Valor total"
-                  monetario
-                  required
-                />
-                <Field
-                  name="quantidade_parcelas"
-                  label="Parcelas"
-                  type="number"
-                  min="1"
-                  defaultValue="1"
-                  required
-                />
-                <Field
-                  name="data_saida"
-                  label="Data"
-                  type="date"
-                  value={dataSaida}
-                  onChange={(event) => { setDataSaida(event.target.value); setPrimeiroVencimento(vencimentoMesSeguinte(event.target.value)); }}
-                  required
-                />
-                <Field
-                  name="primeiro_vencimento"
-                  label="Primeiro vencimento"
-                  type="date"
-                  value={primeiroVencimento}
-                  onChange={(event) => setPrimeiroVencimento(event.target.value)}
-                  required
-                />
-              </div>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-[#57534e]">
-                  Observação
-                </span>
-                <textarea
-                  name="observacao"
-                  rows="2"
-                  className="w-full rounded-xl border border-[#ded8d4] p-3 text-sm"
-                />
-              </label>
-              <div className="app-modal-actions">
-                <button
-                disabled={saving}
-                className="w-full rounded-xl bg-[#9b6d64] py-3 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {saving ? "Registrando..." : "Registrar saída"}
-              </button>
-                </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <div className="mt-7">
+        <InstallmentList title={entrada ? "A receber" : "A pagar"} items={lista.dados} lista={lista} type={tipo} onPay={abrirQuitacao} />
+      </div>
+      <PaymentHistory tipoFixo={tipo} versao={versao} onUndo={desfazerBaixa} busy={desfazendoBaixa} feedback={feedbackBaixa} />
       {parcelaParaQuitar && (
         <div className="app-modal-overlay bg-[#292524]/35">
           <form
@@ -382,11 +127,14 @@ export function FinanceManager({ indicadores = {} }) {
               event.preventDefault();
               quitarParcela(event.currentTarget);
             }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settlement-title"
             className="app-modal-panel w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
           >
             <div className="app-modal-heading flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-semibold text-[#292524]">
+                <h2 id="settlement-title" className="text-xl font-semibold text-[#292524]">
                   {parcelaParaQuitar.tipo === "receive"
                     ? "Registrar recebimento"
                     : "Registrar pagamento"}
@@ -398,6 +146,8 @@ export function FinanceManager({ indicadores = {} }) {
               </div>
               <button
                 type="button"
+                aria-label="Fechar baixa"
+                disabled={saving}
                 onClick={() => setParcelaParaQuitar(null)}
                 className="text-xl text-[#9a9591]"
               >
@@ -416,7 +166,7 @@ export function FinanceManager({ indicadores = {} }) {
             <Field name="data_pagamento" label="Data do pagamento" type="date" defaultValue={dataVendaHoje()} required />
             <Field
               name="valor_pago"
-              label="Valor recebido/pago"
+              label={entrada ? "Valor recebido" : "Valor pago"}
               monetario
               defaultValue={parcelaParaQuitar.valor}
               required
@@ -435,7 +185,7 @@ export function FinanceManager({ indicadores = {} }) {
           </form>
         </div>
       )}
-    </div>
+    </>
   );
 }
 function Summary({ title, value, detail, icon, tone }) {
@@ -471,7 +221,7 @@ function InstallmentList({ title, items, type, onPay, lista }) {
       {items.length ? (
         <div className="divide-y divide-[#f0edeb]">
           {items.map((item) => {
-            const overdue = item.data_vencimento < today;
+            const overdue = item.data_vencimento < dataVendaHoje();
             const cliente = item.vendas?.clientes;
             const name =
               type === "receive" ? cliente?.nome : item.saidas?.descricao;
@@ -480,9 +230,9 @@ function InstallmentList({ title, items, type, onPay, lista }) {
             return (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 p-4"
+                className="flex flex-wrap items-center justify-between gap-3 p-4"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1 basis-40">
                   <p className="truncate text-sm font-semibold text-[#4c4743]">
                     {name || "Lançamento"}
                   </p>
@@ -528,7 +278,7 @@ function InstallmentList({ title, items, type, onPay, lista }) {
             );
           })}
         </div>
-      ) : (
+      ) : !lista.carregando && !lista.erro && (
         <div className="p-10 text-center text-sm text-[#918b87]">
           {type === "receive" ? "Nenhuma cliente com débito pendente." : "Nenhuma parcela pendente."}
         </div>
