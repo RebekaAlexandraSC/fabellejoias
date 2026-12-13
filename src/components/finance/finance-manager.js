@@ -12,10 +12,11 @@ import { useRemoteRecords } from "@/hooks/use-remote-records";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { PaymentHistory } from "@/components/finance/payment-history";
 import { Icon } from "@/components/ui/icon";
+import { SeletorMes } from "@/components/reports/month-selector";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-export function FinanceManager({ indicadores = {} }) {
+export function FinanceManager({ indicadores = {}, mes = dataVendaHoje().slice(0, 7) }) {
   const [tipo, setTipo] = useState("receive");
   return (
     <div className="mx-auto max-w-7xl">
@@ -31,12 +32,16 @@ export function FinanceManager({ indicadores = {} }) {
           </button>
         ))}
       </div>
-      <FinanceView key={tipo} tipo={tipo} indicadores={indicadores} />
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <span className="text-sm font-medium text-[#57534e]">Mês dos indicadores</span>
+        <SeletorMes mes={mes} destino="/financeiro" compacto />
+      </div>
+      <FinanceView key={tipo} tipo={tipo} indicadores={indicadores} mes={mes} />
     </div>
   );
 }
 
-function FinanceView({ tipo, indicadores }) {
+function FinanceView({ tipo, indicadores, mes }) {
   const router = useRouter();
   const confirmAction = useConfirmation();
   const [message, setMessage] = useState("");
@@ -108,18 +113,18 @@ function FinanceView({ tipo, indicadores }) {
     <>
       {message && !parcelaParaQuitar && <p role="alert" className="mb-5 rounded-xl bg-[#fff5ed] p-3 text-sm text-[#9a5b3e]">{message}</p>}
       <section className="finance-summary grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>article:last-child]:col-span-2 xl:[&>article:last-child]:col-span-1">
-        <Summary title={entrada ? "A receber" : "A pagar"}
-          value={money.format(Number((entrada ? indicadores.receivable : indicadores.payable) || 0))}
-          detail={entrada ? `${indicadores.receivableClients || 0} clientes com débitos` : `${indicadores.payableCount || 0} parcelas pendentes`}
-          icon={entrada ? "wallet" : "receipt"} tone={entrada ? "rose" : "violet"} />
-        <Summary title={entrada ? "Recebimentos a vencer no mês" : "Pagamentos a vencer no mês"}
+        <Summary title={entrada ? "A receber no mês" : "A pagar no mês"}
           value={money.format(Number((entrada ? indicadores.receivableDueThisMonth : indicadores.payableDueThisMonth) || 0))}
-          detail={`${(entrada ? indicadores.receivableDueCount : indicadores.payableDueCount) || 0} parcelas em aberto de hoje até o fim do mês`}
+          detail={`${(entrada ? indicadores.receivableDueCount : indicadores.payableDueCount) || 0} parcelas em aberto ${mes === dataVendaHoje().slice(0, 7) ? "de hoje até o fim do mês" : "com vencimento no mês selecionado"}`}
           icon="calendar" tone={entrada ? "rose" : "violet"} />
         <Summary title={entrada ? "Recebido no mês" : "Pago no mês"}
           value={money.format(Number((entrada ? indicadores.received : indicadores.paid) || 0))}
           detail={`${(entrada ? indicadores.receivedCount : indicadores.paidCount) || 0} ${entrada ? "recebimentos" : "pagamentos"} no mês`}
           icon={entrada ? "wallet" : "receipt"} tone={entrada ? "emerald" : "amber"} />
+        <Summary title={entrada ? "Total a receber" : "Total a pagar"}
+          value={money.format(Number((entrada ? indicadores.receivable : indicadores.payable) || 0))}
+          detail={entrada ? `${indicadores.receivableClients || 0} clientes com débitos · todos os meses` : `${indicadores.payableCount || 0} parcelas pendentes · todos os meses`}
+          icon={entrada ? "wallet" : "receipt"} tone={entrada ? "rose" : "violet"} />
       </section>
       <div className="mt-7">
         <InstallmentList title={entrada ? "A receber" : "A pagar"} items={lista.dados} lista={lista} type={tipo} onPay={abrirQuitacao} />
