@@ -136,6 +136,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .page-heading > div:last-child { flex-shrink: 0; }
 .responsive-table th, .responsive-table td { overflow-wrap: anywhere; }
 .responsive-table td:last-child { white-space: normal; }
+@media (max-width: 639px) {
+  .dashboard-summary article { padding: 1rem; }
+  .dashboard-summary article > div > span { display: none; }
+  .dashboard-summary .text-2xl { font-size: clamp(1rem, 4.4vw, 1.35rem); }
+}
 @media (max-width: 1279px) {
   body:has([data-mobile-menu]) { overflow: hidden; }
   .responsive-table, .responsive-table tbody { display: block; }

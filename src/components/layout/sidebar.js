@@ -15,7 +15,6 @@ const primaryNav = [
   ["Vendas", "shoppingBag", false, "/vendas"],
   ["Lançamento de notas", "receipt", false, "/saidas"],
   ["Financeiro", "wallet", false, "/financeiro"],
-  ["Relatórios", "chart", false, "/relatorios"],
 ];
 
 export function Sidebar() {
